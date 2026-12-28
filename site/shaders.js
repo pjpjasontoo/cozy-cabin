@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import {FIRE,LAMP,MOON,MOONL,ROOF} from './layout.js';
 const v3=(a)=>`vec3(${a.map(x=>x.toFixed(4)).join(',')})`;
 // one set of dials shared by everything in the scene
-export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uFold:{value:0},uCube:{value:null},uPx:{value:800}};
+export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uFold:{value:0},uLump:{value:0},uCube:{value:null},uPx:{value:800}};
 export const COMMON=/*glsl*/`
 precision highp float;precision highp sampler2DArray;
 uniform float uTime,uFire,uLamp,uExpo,uCoal,uDawn;uniform vec3 uHead;
@@ -139,6 +139,10 @@ export const gear=()=>mk({uniforms:{uSnow:{value:1}},vertexShader:`attribute vec
 fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`uniform float uSnow;varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){float k=floor(vC.a+.5);vec3 a=abs(vNo);vec2 uv=a.x>a.z&&a.x>a.y?vO.zy:a.y>a.z?vO.xz:vO.xy;float sc=k<4.5?3.2:k<5.5?2.4:3.;vec3 t=texture(uTex,vec3(uv*sc,min(k,7.))).rgb;vec3 N0=normalize(vN);vec3 N=bump(N0,vP,uv*sc,t.gb*2.-1.,k>7.5?.12:.9);
  vec3 alb=vC.rgb*(k>7.5?.9+.2*t.r:t.r*2.1);float n=vn(vO.xy*17.+vO.z*15.)*.45+vn(vO.xy*61.+vO.z*47.)*.3+vn(vO.zy*170.+vO.x*140.)*.25;float s=smoothstep(1.02-uSnow*.42,1.40-uSnow*.46,n+max(N0.y,0.)*.30+.06)*smoothstep(0.,.08,uSnow)*step(k,7.5);alb=mix(alb,vec3(.62,.65,.71),s*.93);
  vec3 L=moving(vP,N,k>7.5?.45:.3);vec3 col=alb*L;if(k>7.5){float fr=pow(1.-max(dot(N,normalize(cameraPosition-vP)),0.),2.);col+=alb*vec3(1.,.35,.2)*L*fr*.35;}if(k>6.5&&k<7.5){vec3 H=normalize(normalize(FIREP-vP)+normalize(cameraPosition-vP));col+=L*pow(max(dot(N,H),0.),18.)*.12;}${end()}}`,side:T.DoubleSide});
+// your own body, bent at the waist, hips and knees; whatever is under the covers is left out
+export const sleeper=()=>{const m=gear();m.uniforms.uSnow.value=0;m.uniforms.uB={value:Array.from({length:6},()=>new T.Matrix4())};m.uniforms.uClip={value:0};
+ m.vertexShader=`attribute vec4 coat;attribute vec3 bend;uniform mat4 uB[6];varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){vO=position;vNo=normal;vC=coat;int k=position.x>0.?0:1;vec4 p=vec4(position,1.);mat4 A=uB[0]*(1.-bend.x)+uB[1]*bend.x;A=A*(1.-bend.y)+uB[2+k]*bend.y;A=A*(1.-bend.z)+uB[4+k]*bend.z;vec4 w=A*p;vP=w.xyz;vN=normalize(mat3(A)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+ m.fragmentShader=m.fragmentShader.replace('uniform float uSnow;','uniform float uSnow,uFold,uClip;').replace('vec3 alb=vC.rgb*(','vec3 cc=vC.rgb;if(k<5.5&&k>4.5&&cc.r>cc.b*2.2&&cc.r>cc.g*2.){vec2 q=abs(fract(vec2(vO.x,vO.y-vO.z*.8)*vec2(22.,24.)+vec2(.5,.1))-.5),w=fwidth(vO.xy)*24.;vec2 s=1.-smoothstep(vec2(.21)-w,vec2(.21)+w,q);cc*=mix(mix(1.,.45,max(s.x,s.y)),.12,s.x*s.y);cc*=mix(1.,.35,1.-smoothstep(.003,.006,abs(vO.x)));}vec3 alb=cc*(').replace('void main(){','void main(){if(uClip>.5&&vP.z<.13-uFold*mix(1.,.62,clamp((vP.x-1.24)/1.3,0.,1.))&&vP.y<1.3)discard;');return m};
 // firewood, from fresh to glowing
 export const wood=()=>mk({uniforms:{uBurn:{value:0}},vertexShader:`varying vec3 vP,vN,vO;varying vec2 vU;varying float vCap;void main(){vO=position;vU=uv;vCap=step(.8,abs(normal.x));vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
 fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`uniform float uBurn;varying vec3 vP,vN,vO;varying vec2 vU;varying float vCap;void main(){float ang=atan(vO.y,vO.z)/6.2832;vec2 uv=vCap>.5?vO.yz*1.5:vec2(vO.x*1.3,ang);vec3 t=texture(uTex,vec3(uv,vCap>.5?7.:1.)).rgb;vec3 N=normalize(vN);if(vCap<.5)N=bump(N,vP,uv,t.gb*2.-1.,.9);
@@ -153,10 +157,10 @@ export const shadow=()=>mk({transparent:true,depthWrite:false,polygonOffset:true
 export const fade=()=>new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0}},vertexShader:`void main(){gl_Position=vec4(position.xy*2.,0.,1.);}`,fragmentShader:`uniform float a;void main(){gl_FragColor=vec4(0.,0.,0.,a);}`});
 // bed furs: the same light as the room, grown into hair in layers
 export const pelt=()=>mk({alphaToCoverage:true,side:T.DoubleSide,vertexShader:/*glsl*/`
-attribute vec4 tint,bake;attribute float shell;uniform float uFold;varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
+attribute vec4 tint,bake;attribute float shell;uniform float uFold,uLump;varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
 // the same sum as fold() in bed.js
-vec3 fold(vec3 p){float s=smoothstep(-.85,.02,p.z),w=mix(1.,.62,clamp((p.x-1.24)/1.3,0.,1.)),b=s*smoothstep(.38,.70,p.y);p.z-=uFold*s*w;p.y+=uFold*b*(.15+.035*sin(p.z*31.+p.x*6.));return p;}
-void main(){float len=tint.a*1.02*.050;float h=shell;vec3 N=normalize(normal);vec3 lay=vec3(.25*sin(position.z*9.+position.x*4.),-.55,-.75+.4*sin(position.x*7.));lay-=N*dot(lay,N);vec3 p=(uFold>0.?fold(position):position)+N*len*h*(1.-.30*h)+lay*len*h*h*.62;vP=p;vN=N;vC=tint.rgb*tint.rgb;vU=uv;vH=h;vL=tint.a;vB=pow(bake,vec4(2.5))*vec4(6.,6.,3.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+vec3 fold(vec3 p){float y0=p.y,s=smoothstep(-1.05,.02,p.z),w=mix(1.,.62,clamp((p.x-1.24)/1.3,0.,1.)),b=s*smoothstep(.38,.70,p.y);p.z-=uFold*s*w;p.y+=uFold*b*(.42*s*(1.-s)-.075*s+.022*sin(p.z*31.+p.x*6.));float c=(p.x-mix(2.14,1.89,smoothstep(-.75,-.30,p.z)))/.25;p.y+=uLump*.115*exp(-c*c)*smoothstep(-1.02,-.72,p.z)*smoothstep(.45,.68,y0);return p;}
+void main(){float len=tint.a*1.02*.050;float h=shell;vec3 N=normalize(normal);vec3 lay=vec3(.25*sin(position.z*9.+position.x*4.),-.55,-.75+.4*sin(position.x*7.));lay-=N*dot(lay,N);vec3 p=(uFold+uLump>0.?fold(position):position)+N*len*h*(1.-.30*h)+lay*len*h*h*.62;vP=p;vN=N;vC=tint.rgb*tint.rgb;vU=uv;vH=h;vL=tint.a;vB=pow(bake,vec4(2.5))*vec4(6.,6.,3.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:COMMON+/*glsl*/`varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
 void main(){float d=length(cameraPosition-vP);float tuft=vn(vU*vec2(26.,19.))*.6+vn(vU*vec2(63.,47.)+4.)*.4;float a=1.,n=1.;if(vH>0.){vec2 g=vU*300.;float c=h12(floor(g)),c2=h12(floor(g*.37)+9.);n=c*.6+c2*.4;vec2 f=fract(g)-.5;float th=n*.75+tuft*.62-vH-dot(f,f)*.8*vH*smoothstep(3.,.8,d);a=smoothstep(-.02,.15,th);if(a<.05)discard;}
  vec3 N=normalize(vN),V=normalize(cameraPosition-vP),Lf=normalize(FIREP-vP),Ll=normalize(LAMPP-vP);vec3 q=vec3(tuft-.5,0.,vn(vU*31.+7.)-.5)*.9;
