@@ -54,6 +54,7 @@ export class Sound{
   pourTea(p,d=2.6){const at=[p.x,p.y,p.z];for(let i=0;i<d*26;i++){const k=i/(d*26);this.burst(this.white,{at,dur:.05,f:480+900*k+Math.random()*420,q:5,g:.085,delay:i/26+Math.random()*.02,att:.006,send:.2})}this.burst(this.white,{at,dur:d+.2,f:2300,q:.6,g:.016,att:.3,send:.1})}
   sip(p){const at=[p.x,p.y-.08,p.z];this.burst(this.white,{at,dur:.42,f:2100,f2:3300,q:2.2,g:.035,att:.15,send:0});this.burst(this.noise,{at,dur:.11,f:240,q:3,g:.22,delay:.75,send:0});this.burst(this.white,{at,dur:1.5,f:900,f2:480,q:.6,g:.020,delay:1.5,att:.4,send:0})}
   blow(p){const at=[p.x,p.y-.08,p.z];this.burst(this.white,{at,dur:.9,f:1050,f2:700,q:.5,g:.10,att:.16,send:.1})}
+  page(p){const at=[p.x,p.y,p.z];this.burst(this.white,{at,dur:.42,f:2600,f2:1500,q:.45,g:.030,att:.16,send:.1});this.burst(this.white,{at,dur:.16,f:1300,f2:800,q:.6,g:.022,delay:.78,att:.02,send:.1})}
   tap(p){this.burst(this.white,{at:[p.x,p.y,p.z],dur:.05,f:1500,q:.9,g:.05,send:.1})}
   // the kettle, from a tick to a low song; k from 0 to 1
   kettle(k,at){if(!this.ready)return;const C=this.c,t=C.currentTime;if(!this.kg){if(k<=0)return;const s=C.createBufferSource();s.buffer=this.white;s.loop=true;const g=this.kg=C.createGain();g.gain.value=0;const f=this.kf=C.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;const f2=this.kf2=C.createBiquadFilter();f2.type='bandpass';f2.Q.value=34;const g2=this.kg2=C.createGain();g2.gain.value=0;const p=this.pan(...at,.8,1.2);s.connect(f).connect(g).connect(p);s.connect(f2).connect(g2).connect(p);p.connect(this.out);s.start()}

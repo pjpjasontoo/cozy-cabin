@@ -19,9 +19,11 @@ At the coat pegs you take off your gloves, boots, coat and hat one at a time. Lo
 
 Point at Balto to kneel and pet him. The fire is low when you arrive: add logs to build it up, or leave it.
 
-The bedtime journal is on the nightstand. It can take you through the evening while you relax, or prompt you one step at a time: snowy things off, kettle on, goodnight to Balto, a hot drink by the fire, lantern out, bed. It also sets how long the fire takes to burn down once you are in bed, a wake-up after a nap, and the volume of the fire, the storm, the cabin's own creaks and Balto. A nap ends with a slow dawn, a few birds and Balto stirring. Getting up brings the room back; lying down again brings back the night.
+The bedtime journal is on the nightstand. It starts either bedtime routine. Auto: snowy things off, kettle on, the classical station, a log on the fire, supper for Balto, lantern out, a hot drink by the fire, goodnight to Balto, bed, and Balto joins you. Guided prompts you for each of those, and asks whether you want the drink, the radio and a book in bed. It also sets how long the fire takes to burn down once you are in bed, a wake-up after a nap, and the volume of the fire, the storm, the cabin's own creaks and Balto. A nap ends with a slow dawn, a few birds and Balto stirring. Getting up brings the room back; lying down again brings back the night.
 
 The old AM radio on the window sill has three stations with static in between: classical, old-time country and late-night quiet. Point at it to turn it on and tune it. It fades away as the cabin goes to sleep.
+
+The red book on the shelf over the trunk is *The Call of the Wild*, whole. Take it down, then get into bed or sit by the fire and it opens. The right stick turns the pages, or point at a page. It keeps your place, offers larger type, and the cabin won't start going to sleep until you put it down. After ten minutes on one page it closes itself and the lantern goes out.
 
 Hand tracking works too: pinch and point, then let go.
 
@@ -37,4 +39,4 @@ Hand tracking works too: pinch and point, then let go.
 
 Built with [three.js](https://threejs.org) (MIT). The fire is a real recording: "Fireplace Sound Loop" by PagDev, [OpenGameArt](https://opengameart.org/content/fireplace-sound-loop), CC0.
 
-The radio plays old public domain and CC0 recordings. Each one's source and rights are listed in [radio/RIGHTS.md](radio/RIGHTS.md).
+The radio plays old public domain and CC0 recordings. Each one's source and rights are listed in [radio/RIGHTS.md](radio/RIGHTS.md). The book's text comes from [Standard Ebooks](https://standardebooks.org/ebooks/jack-london/the-call-of-the-wild); see [site/books/RIGHTS.md](site/books/RIGHTS.md).
