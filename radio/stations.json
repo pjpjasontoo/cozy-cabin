@@ -1,0 +1,120 @@
+{
+ "stations": [
+  {
+   "at": 640,
+   "name": "The concert hour",
+   "tracks": [
+    {
+     "file": "originals/classical-chopin-op15-1.mp3",
+     "title": "Chopin, Nocturne in F",
+     "from": 2.8,
+     "to": 297.8,
+     "gain": 2.3
+    },
+    {
+     "file": "originals/classical-chopin-op27-2.mp3",
+     "title": "Chopin, Nocturne in D flat",
+     "from": 0.5,
+     "to": 366.2,
+     "gain": 1.19
+    },
+    {
+     "file": "originals/classical-chopin-op55-1.mp3",
+     "title": "Chopin, Nocturne in F minor",
+     "from": 2.1,
+     "to": 313.3,
+     "gain": 2.32
+    },
+    {
+     "file": "originals/classical-chopin-op9-2.mp3",
+     "title": "Chopin, Nocturne in E flat",
+     "from": 0.1,
+     "to": 267.1,
+     "gain": 1.52
+    }
+   ]
+  },
+  {
+   "at": 980,
+   "name": "Old-time country",
+   "tracks": [
+    {
+     "file": "originals/country-done-gone.mp3",
+     "title": "Done Gone, Eck Robertson",
+     "from": 0.8,
+     "to": 170.2,
+     "gain": 1.41
+    },
+    {
+     "file": "originals/country-ragtime-annie.mp3",
+     "title": "Ragtime Annie, Eck Robertson",
+     "from": 0.7,
+     "to": 212.3,
+     "gain": 1.83
+    },
+    {
+     "file": "originals/country-rosebud-casket.mp3",
+     "title": "The Little Rosebud Casket, Ernest Thompson",
+     "from": 1.6,
+     "to": 185.5,
+     "gain": 1.71
+    },
+    {
+     "file": "originals/country-sallie-gooden.mp3",
+     "title": "Sallie Gooden, Eck Robertson",
+     "from": 0,
+     "to": 185.4,
+     "gain": 1.04
+    },
+    {
+     "file": "originals/country-sallie-johnson.mp3",
+     "title": "Sallie Johnson, Eck Robertson",
+     "from": 0.9,
+     "to": 174,
+     "gain": 2.7
+    }
+   ]
+  },
+  {
+   "at": 1390,
+   "name": "Late-night quiet",
+   "tracks": [
+    {
+     "file": "originals/quiet-berceuse.mp3",
+     "title": "Berceuse",
+     "from": 0.6,
+     "to": 172,
+     "gain": 1.07
+    },
+    {
+     "file": "originals/quiet-cradle-song.mp3",
+     "title": "Cradle Song",
+     "from": 0.6,
+     "to": 187.8,
+     "gain": 0.92
+    },
+    {
+     "file": "originals/quiet-evening-star.mp3",
+     "title": "Evening Star",
+     "from": 0.2,
+     "to": 156.6,
+     "gain": 2.27
+    },
+    {
+     "file": "originals/quiet-lullaby-erminie.mp3",
+     "title": "Lullaby from Erminie",
+     "from": 0.3,
+     "to": 185.3,
+     "gain": 1.56
+    },
+    {
+     "file": "originals/quiet-traumerei.mp3",
+     "title": "Träumerei",
+     "from": 0.1,
+     "to": 170.2,
+     "gain": 4.51
+    }
+   ]
+  }
+ ]
+}

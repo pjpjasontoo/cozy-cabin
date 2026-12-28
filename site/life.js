@@ -20,7 +20,7 @@ export class Life{
     this.arms=[1,-1].map(k=>({k,hand:add(x.robe.geo.palm),fore:add(x.robe.geo.foreOff),up:add(x.robe.geo.upOff)}));this.hide();this.putBack();
     this.bqv=new T.Quaternion();
     // the next thing to do, and quiet words
-    const mk=()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:0}));m.renderOrder=58;m.visible=false;s.add(m);return m};this.hint=mk();this.word=mk();this.wordT=0;this.book()}
+    const mk=()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:0}));m.renderOrder=58;m.visible=false;s.add(m);return m};this.hint=mk();this.word=mk();this.wordT=0;this.book();this.start3()}
   get busy(){return !!this.job}
   hide(){for(const a of this.arms)a.hand.visible=a.fore.visible=a.up.visible=false}
   // ---------- your body, seen from your own eyes
@@ -80,7 +80,8 @@ export class Life{
   blow(){if(this.job||this.x.fading||!this.x.lampOn)return;const x=this.x;x.via(()=>{x.unrest();x.goTo(.36,.44,PI/2);this.face(PI/2);this.stoop=Math.max(0,x.head.y-1.02);x.lookDown(-.30);
       this.start({step:(t,dt,j)=>{const by=V(LAMP.x+.02,LAMP.y+.13,LAMP.z+.115),off=this.loc(.24,-.5,-.2);this.reach(0,track([[0,off],[1.3,by],[3.6,by],[4.6,off]],t),{flat:true,n:V(.25,.15,1).normalize(),dir:V(.55,.75,0)});if(t>1.9&&!j.a){j.a=1;x.snd.blow(x.head)}x.gutter=t>2&&t<2.7?.45+.4*Math.sin(t*31)*Math.sin(t*17):1;if(t>2.65&&!j.b){j.b=1;x.lampOut();this.wisp=7}if(t>5.2)this.finish()},end:()=>{x.gutter=1;x.via(()=>{this.stoop=0})}})})}
   // ---------- the bedtime round
-  steps(){const x=this.x,L=this;return[
+  steps(){const x=this.x,L=this,out=!x.inside();return[
+    ...(out?[{get say(){return x.doorOpen?'Step inside':'Open the door'},at:()=>V(0,1.45,2.45),ready:()=>!x.inside(),done:()=>x.inside()&&(!L.rit.auto||x.doorShut&&L.t-L.cameIn>2.5||L.t-L.cameIn>16),run:()=>L.comeIn(),word:'Let’s get in out of the snow'}]:[]),
     {say:'Take off your snowy things',at:()=>V(-.8,1.45,2.15),done:()=>!x.robe.on&&!x.robe.busy,run:()=>x.dress()},
     {say:'Put the kettle on',at:()=>L.kettle.position.clone().add(V(0,.40,0)),done:()=>L.boil>=0,run:()=>L.kettleOn(),word:'Let the kettle warm'},
     {say:'Say goodnight to Balto',at:()=>x.dog.pos.clone().setY(x.dog.y+.62),ready:()=>['lie','bedlie'].includes(x.dog.state)&&x.dog.lie>.95,done:()=>L.petted,run:()=>L.pet()},
@@ -89,17 +90,20 @@ export class Life{
     {say:'Blow out the lantern',at:()=>V(LAMP.x,1.2,LAMP.z),done:()=>!x.lampOn,run:()=>L.blow()},
     {say:'Climb into bed',at:()=>V(BED.x-.1,1.02,-.3),done:()=>x.resting==='bed',run:()=>x.rest('bed')},
     {say:'Pat the bed for Balto',at:()=>V(1.7,1.02,-.6),done:()=>x.dog.call,run:()=>L.patBed()}]}
-  ritual(auto){const x=this.x;this.showBook(false);this.petted=false;this.drunk=false;if(this.mugAt!=='stove'||this.boil>=1&&this.level)this.putBack();if(this.boil>=0&&this.boil<1);else this.boil=-1;if(this.boil<0)this.kPose(COLD);if(!x.lampOn)x.lampOut(true);if(this.sleep.min===0)this.setSleep(20);
-    this.rit={auto,i:0,L:this.steps(),gap:auto?1.6:.4};this.say(auto?'Settle back. I’ll see to everything':'One thing at a time, no hurry',4.5);if(auto&&x.resting==='bed')x.rise()}
+  // up the path, through the door, and Balto after you
+  comeIn(){const x=this.x,hop=(X,Z,a,f)=>x.via(()=>{x.goTo(X,Z,a);for(let i=1;i<4;i++)setTimeout(()=>x.snd.step(X,Z,x.inside()),i*430);f?.()}),wait=(s,at,end)=>this.start({step:(t,dt,j)=>{for(const [q,f] of at)if(t>q&&!(j.n>=q)){j.n=q;f()}if(t>s)this.finish()},end});
+    hop(.7,5.7,Math.atan2(-.7,-3.3),()=>wait(4.2,[],()=>hop(0,3.35,PI,()=>wait(3.2,[[1.1,()=>x.swing(true)]],()=>hop(0,.95,PI,()=>{this.cameIn=this.t})))))}
+  ritual(auto){const x=this.x;this.showStart(false);this.cameIn=this.t;this.showBook(false);this.petted=false;this.drunk=false;if(this.mugAt!=='stove'||this.boil>=1&&this.level)this.putBack();if(this.boil>=0&&this.boil<1);else this.boil=-1;if(this.boil<0)this.kPose(COLD);if(!x.lampOn)x.lampOut(true);if(this.sleep.min===0)this.setSleep(20);
+    this.rit={auto,i:0,L:this.steps(),gap:auto?(x.inside()?1.6:4.5):.4};this.say(auto?'Settle back. I’ll see to everything':'One thing at a time, no hurry',4.5);if(auto&&x.resting==='bed')x.rise()}
   leaveRitual(){if(!this.rit)return;const a=this.rit.auto;this.rit=null;if(a)this.say('Carry on as you like',3)}
   runRitual(dt){const R=this.rit,x=this.x;this.next=null;if(!R)return;const s=R.L[R.i];if(!s){this.rit=null;this.say('Goodnight',5);return}
-    if(x.resting==='bed'&&R.i<6&&!R.auto){R.i=7;return}
+    if(x.resting==='bed'&&R.i<R.L.length-2&&!R.auto){R.i=R.L.length-1;return}
     if(this.job||x.fading||x.robe.busy)return;if(s.done()){R.i++;R.gap=R.auto?2.4:.5;R.told=0;return}
     if(s.ready&&!s.ready()){if(s.wait&&!R.told&&(R.gap-=dt)<-3){R.told=1;this.say(s.wait,3.5)}return}
     if(R.auto){if((R.gap-=dt)<0){R.gap=2.4;if(s.word)this.say(s.word,4.5,2.2);s.run()}}else this.next=s}
   // ---------- letting the cabin go to sleep
   setSleep(m){this.sleep.min=m;try{localStorage.sleepMin=m}catch{}}
-  runSleep(dt){const s=this.sleep,x=this.x,bed=x.resting==='bed';if(bed&&s.min>0){if(!this.rit||this.rit.i>7)s.t+=dt;if(s.t>12&&!s.told&&!this.job){s.told=1;this.say(`The fire will burn low over ${s.min} minutes`,5)}s.k=clamp(Math.max(0,s.t-20)/(s.min*60))}else{s.k=Math.max(0,s.k-dt/22);s.t=0;s.told=0}
+  runSleep(dt){const s=this.sleep,x=this.x,bed=x.resting==='bed';if(bed&&s.min>0){if(!this.rit||this.rit.i>=this.rit.L.length)s.t+=dt;if(s.t>12&&!s.told&&!this.job){s.told=1;this.say(`The fire will burn low over ${s.min} minutes`,5)}s.k=clamp(Math.max(0,s.t-20)/(s.min*60))}else{s.k=Math.max(0,s.k-dt/22);s.t=0;s.told=0}
     const k=s.k;this.calm=smooth(0,.92,k);x.snd.calm=this.calm;x.dog.calm=this.calm;this.fireK=lerp(1,.20,this.calm);this.dim=lerp(1,.40,smooth(.15,1,k));this.lampK=1-smooth(0,.14,k);if(k>.15&&x.lampOn)x.lampOut()}
   // ---------- waking from a nap: a slow dawn, birds, and Balto stirring
   setNap(m){this.nap.min=m;try{localStorage.napMin=m}catch{}const n=this.nap;n.due=m&&this.x.resting==='bed'?Date.now()+m*6e4:0;if(!m)n.up=0}
@@ -116,18 +120,27 @@ export class Life{
   // ---------- the journal: choices for the night
   book(){const c=this.bc=document.createElement('canvas');c.width=1000;c.height=1000;const t=this.bt=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=this.page=new T.Mesh(new T.PlaneGeometry(.66,.66),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,color:new T.Color(.62,.60,.56)}));m.renderOrder=59;m.visible=false;this.x.scene.add(m);this.hot=null}
   rows(){const S=this.sleep,vol=this.x.snd.vol,R=[];const chips=(y,label,L,cur,f)=>{R.push({y,label});L.forEach(([t,v],i)=>{const w=112,x0=478+i*(w+10);R.push({x:x0,y:y-38,w,h:64,t,on:v===cur,f:()=>f(v)})})};
-    R.push({x:70,y:150,w:860,h:84,t:'Take me through it while I relax',big:1,f:()=>this.ritual(true)},{x:70,y:246,w:860,h:84,t:'Guide me, one step at a time',big:1,f:()=>this.ritual(false)});
+    R.push({x:70,y:150,w:860,h:84,t:'Auto bedtime routine',big:1,f:()=>this.ritual(true)},{x:70,y:246,w:860,h:84,t:'Guided bedtime routine',big:1,f:()=>this.ritual(false)});
     chips(420,'Fire fades, minutes',[['Off',0],['10',10],['20',20],['30',30]],S.min,v=>{this.setSleep(v);S.t=Math.min(S.t,20);S.told=1});
     chips(500,'Wake me, minutes',[['Off',0],['20',20],['40',40],['90',90]],this.nap.min,v=>this.setNap(v));
     [['Fire','fire'],['Storm','storm'],['Cabin','house'],['Balto','dog']].forEach(([l,k],i)=>chips(596+i*80,l,[['Off',0],['Low',.45],['Mid',1],['High',1.7]],vol[k],v=>{vol[k]=v;try{localStorage['vol_'+k]=v}catch{}}));
     R.push({x:360,y:888,w:280,h:70,t:'Close',f:()=>this.showBook(false)});return R}
   drawBook(){const x=this.bc.getContext('2d'),r=rng(5);x.clearRect(0,0,1000,1000);x.fillStyle='#d9c49a';x.beginPath();x.roundRect(8,8,984,984,26);x.fill();for(let i=0;i<500;i++){x.fillStyle=`rgba(${r()<.5?'90,60,25':'255,240,205'},${.03+r()*.05})`;x.fillRect(r()*980+8,r()*980+8,20+r()*160,1+r()*3)}x.strokeStyle='#6b4a28';x.lineWidth=5;x.beginPath();x.roundRect(26,26,948,948,16);x.stroke();
     x.fillStyle='#3a2411';x.textBaseline='middle';x.textAlign='center';x.font='600 74px Georgia,serif';x.fillText('Bedtime',500,90);for(const q of this.rows()){if(q.label){x.textAlign='left';x.fillStyle='#3a2411';x.font='500 44px Georgia,serif';x.fillText(q.label,74,q.y-6);continue}const hot=this.hot===q.t+q.y;x.fillStyle=q.on?'#5a3717':hot?'#c39a5c':q.big?'#c9ad78':'#cdb486';x.beginPath();x.roundRect(q.x,q.y,q.w,q.h,14);x.fill();x.strokeStyle='#6b4a28';x.lineWidth=hot?5:2;x.stroke();x.fillStyle=q.on?'#ffe9c4':'#3a2411';x.textAlign='center';x.font=(q.big?'500 46px':'500 34px')+' Georgia,serif';x.fillText(q.t,q.x+q.w/2,q.y+q.h/2+2)}this.bt.needsUpdate=true}
-  showBook(on){const x=this.x;this.page.visible=on;if(!on)return;const f=x.fwd.clone();if(x.resting!=='bed'){f.y=clamp(f.y,-.75,.15)}f.normalize();this.page.position.copy(x.head).addScaledVector(f,.85);this.page.up.copy(x.resting==='bed'?x.upv:Y);this.page.lookAt(x.head);this.page.updateMatrixWorld();this.drawBook()}
+  showBook(on){const x=this.x;if(on)this.showStart(false);this.page.visible=on;if(!on)return;const f=x.fwd.clone();if(x.resting!=='bed'){f.y=clamp(f.y,-.75,.15)}f.normalize();this.page.position.copy(x.head).addScaledVector(f,.85);this.page.up.copy(x.resting==='bed'?x.upv:Y);this.page.lookAt(x.head);this.page.updateMatrixWorld();this.drawBook()}
+  // ---------- the first thing you see: three ways to spend the night
+  start3(){const c=document.createElement('canvas');c.width=1100;c.height=900;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=this.sign=new T.Mesh(new T.PlaneGeometry(.88,.72),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,opacity:0,color:new T.Color(.66,.64,.60)}));m.renderOrder=59;m.visible=false;m.c=c;m.t=t;this.x.scene.add(m);this.shot=null;
+    this.CH=[['Explore','Wander the cabin at your own pace',()=>this.say('The night is yours',3.5)],['Guided bedtime routine','A soft prompt for each step. You do them yourself',()=>this.ritual(false)],['Auto bedtime routine','Relax while you’re taken through every step',()=>this.ritual(true)]].map(([t,s,f],i)=>({t,s,f,x:60,y:168+i*212,w:980,h:190}))}
+  drawStart(){const m=this.sign,x=m.c.getContext('2d'),r=rng(8);x.clearRect(0,0,1100,900);x.fillStyle='#4b2f1a';x.beginPath();x.roundRect(6,6,1088,888,30);x.fill();x.save();x.clip();for(let i=0;i<260;i++){x.fillStyle=`rgba(${r()<.5?'25,12,4':'175,120,70'},${.04+r()*.07})`;x.fillRect(0,r()*900,1100,1+r()*4)}x.restore();x.strokeStyle='#24140a';x.lineWidth=6;x.beginPath();x.roundRect(22,22,1056,856,20);x.stroke();
+    x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffe9c4';x.font='600 66px Georgia,serif';x.fillText('How will you spend tonight?',550,96);for(const q of this.CH){const h=this.shot===q;x.fillStyle=h?'#f3d49a':'#d3b57f';x.beginPath();x.roundRect(q.x,q.y,q.w,q.h,18);x.fill();x.strokeStyle=h?'#fff0d2':'#24140a';x.lineWidth=h?8:3;x.stroke();x.fillStyle='#2f1a0a';x.font='600 64px Georgia,serif';x.fillText(q.t,550,q.y+72);x.font='400 38px Georgia,serif';x.fillText(q.s,550,q.y+138)}
+    x.fillStyle='#e8c993';x.font='400 34px Georgia,serif';x.fillText(this.x.vr?'Point and pull the trigger. X brings the routines back.':'Click one. B brings the routines back.',550,836);m.t.needsUpdate=true}
+  showStart(on){const x=this.x,m=this.sign;m.visible=on;if(!on)return;m.material.opacity=0;const f=x.fwd.clone();f.y=0;f.normalize();m.position.copy(x.head).addScaledVector(f,1.3);m.position.y-=.12;m.up.copy(Y);m.lookAt(x.head);m.updateMatrixWorld();m.from=x.head.clone();this.shot=null;this.drawStart()}
+  hitStart(ray){const m=this.sign;if(!m.visible)return null;const inv=m.matrixWorld.clone().invert(),o=ray.origin.clone().applyMatrix4(inv),d=ray.direction.clone().transformDirection(inv),k=-o.z/d.z,X=o.x+d.x*k,W=o.y+d.y*k,on=k>0&&Math.abs(X)<.44&&Math.abs(W)<.36;let q=null;if(on){const u=(X/.88+.5)*1100,v=(.5-W/.72)*900;q=this.CH.find(r=>u>r.x&&u<r.x+r.w&&v>r.y&&v<r.y+r.h)||null}
+    if(q!==this.shot&&(on||!m.lastOn||this.t-m.lastOn>.1)){this.shot=q;this.drawStart()}if(on)m.lastOn=this.t;return on?{kind:'use',thing:{id:'page',act:()=>{if(!q)return;this.x.snd.tap(m.position);this.showStart(false);q.f()}},p:V(X,W,0).applyMatrix4(m.matrixWorld)}:null}
   hitBook(ray){if(!this.page.visible)return null;const inv=this.page.matrixWorld.clone().invert(),o=ray.origin.clone().applyMatrix4(inv),d=ray.direction.clone().transformDirection(inv);const k=-o.z/d.z;let q=null,p=null;if(k>0){const X=o.x+d.x*k,Y_=o.y+d.y*k;if(Math.abs(X)<.33&&Math.abs(Y_)<.33){p=V(X,Y_,0).applyMatrix4(this.page.matrixWorld);const u=(X/.66+.5)*1000,v=(.5-Y_/.66)*1000;q=this.rows().find(r=>r.f&&u>r.x&&u<r.x+r.w&&v>r.y&&v<r.y+r.h)}}
     const key=q?q.t+q.y:null;if(key!==this.hot){this.hot=key;this.drawBook()}return{kind:'use',thing:{id:'page',act:()=>{if(q){this.x.snd.tap(this.page.position);q.f();if(this.page.visible)this.drawBook()}else if(!p)this.showBook(false)}},p:p||ray.origin.clone().addScaledVector(ray.direction,1.2)}}
   // ---------- every frame
-  update(dt){this.t+=dt;const j=this.job,x=this.x;if(j){j.t+=dt*j.rate;j.step(j.t,dt*j.rate,j)}
+  update(dt){this.t+=dt;{const m=this.sign;if(m.visible){m.material.opacity=Math.min(1,m.material.opacity+dt*1.4);if(m.from.distanceTo(this.x.head)>1.1)this.showStart(false)}}const j=this.job,x=this.x;if(j){j.t+=dt*j.rate;j.step(j.t,dt*j.rate,j)}
     if(this.boil>=0){this.boil=Math.min(1,this.boil+dt/32)}const sing=this.boil<0?0:this.level>0||this.drunk?.12:this.boil;x.snd.kettle?.(x.snd.ready?sing*(1-(this.calm||0)):0,[HOT.x,HOT.y+.1,HOT.z]);
     const uk=this.sK.material.uniforms,um=this.sM.material.uniforms;if(this.wisp>0){this.wisp-=dt;uk.uFrom.value.set(LAMP.x,LAMP.y+.13,LAMP.z);uk.uAmt.value=clamp(this.wisp/4)*1.3}else{uk.uFrom.value.copy(TIP).applyQuaternion(this.kettle.quaternion).add(this.kettle.position);uk.uAmt.value=this.boil<0?0:smooth(.35,1,this.boil)*(this.drunk||this.level?.35:1)}this.sK.visible=uk.uAmt.value>.01;
     um.uFrom.value.copy(this.mug.position).add(V(0,.075,0));um.uAmt.value=this.level>.1?.8:0;this.sM.visible=um.uAmt.value>0;

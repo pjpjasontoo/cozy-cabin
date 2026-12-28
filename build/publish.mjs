@@ -5,4 +5,5 @@ for(const f of files)h.update(f).update(fs.readFileSync('site/'+f));const v=h.di
 fs.rmSync('out',{recursive:true,force:true});for(const f of files)if(f!=='index.html'){const to=`out/r-${v}/${f}`;fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync('site/'+f,to)}
 const html=fs.readFileSync('site/index.html','utf8').replace("RELEASE='dev'",`RELEASE='${v}'`).replace('src="main.js"',`src="r-${v}/main.js"`);
 if(!html.includes(`RELEASE='${v}'`)||!html.includes(`r-${v}/main.js`))throw Error('index.html changed shape');
+fs.mkdirSync('out/radio/originals',{recursive:true});for(const f of['stations.json','RIGHTS.md',...fs.readdirSync('radio/originals').map(f=>'originals/'+f)])fs.copyFileSync('radio/'+f,'out/radio/'+f); // the music keeps one address, so releases don't each carry a copy
 fs.writeFileSync('out/index.html',html);fs.writeFileSync('out/version.txt',v);fs.writeFileSync('out/.nojekyll','');console.log(v);
