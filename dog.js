@@ -1,0 +1,78 @@
+import * as T from './lib/three.module.js';
+import {BONES,EYE,NOSE} from './dogrig.js';import {fur,eye,shadow} from './shaders.js';import {DOGSPOT,floorAt,clamp,lerp,smooth,inside} from './layout.js';
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ID=Object.fromEntries(BONES.map((b,i)=>[b[0],i])),REST=BONES.map(b=>V(...b[2]));
+const X=V(1,0,0),qx=a=>new T.Quaternion().setFromAxisAngle(X,a),eul=(p,y,r)=>new T.Quaternion().setFromEuler(new T.Euler(p,y,r,'YXZ'));
+const mv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+export class Dog{
+  constructor(d,shells){
+    this.g=new T.Group();const bones=BONES.map(b=>{const k=new T.Bone();k.name=b[0];return k});BONES.forEach((b,i)=>{bones[i].position.copy(REST[i]);if(b[1]>=0){bones[i].position.sub(REST[b[1]]);bones[b[1]].add(bones[i])}});this.b=bones;
+    const geo=new T.InstancedBufferGeometry();geo.setAttribute('position',new T.BufferAttribute(d.p,3));geo.setAttribute('normal',new T.BufferAttribute(d.n,3));geo.setAttribute('coat',new T.BufferAttribute(d.c,4));geo.setAttribute('skinWeight',new T.BufferAttribute(d.w,4));geo.setAttribute('skinIndex',new T.BufferAttribute(d.b,4));geo.setIndex(new T.BufferAttribute(d.i,1));
+    // shell 0 is skin, the rest are layers of fur; interleaved so fewer still cover the full length
+    const order=[0,1,.5,.75,.25,.875,.625,.375,.125].slice(0,shells+1);geo.setAttribute('shell',new T.InstancedBufferAttribute(new Float32Array(order),1));geo.instanceCount=order.length;
+    this.mat=fur();const m=this.m=new T.SkinnedMesh(geo,this.mat);m.frustumCulled=false;m.add(bones[0]);const sk=new T.Skeleton(bones);m.updateMatrixWorld(true);m.bind(sk);this.g.add(m);
+    // eyes and nose
+    const P=[],N=[],L=[],K=[],I=[],S=[],W=[];const ball=(c,r,k)=>{const s=new T.SphereGeometry(1,18,12),o=P.length/3,q=s.attributes.position;const yaw=k?0:Math.sign(c[0])*.42;for(let i=0;i<q.count;i++){const v=V().fromBufferAttribute(q,i);L.push(v.x,v.y,v.z);const w=v.clone().multiply(V(...r)).applyAxisAngle(V(0,1,0),yaw);P.push(c[0]+w.x,c[1]+w.y,c[2]+w.z);const n=v.applyAxisAngle(V(0,1,0),yaw);N.push(n.x,n.y,n.z);K.push(k);S.push(ID.head,0,0,0);W.push(1,0,0,0)}for(const i of s.index.array)I.push(i+o)};
+    ball(EYE,[.0118,.0118,.0118],0);ball([-EYE[0],EYE[1],EYE[2]],[.0118,.0118,.0118],0);ball(NOSE,[.0165,.0125,.012],1);
+    const eg=new T.BufferGeometry();const f=(n,a,s)=>eg.setAttribute(n,new T.Float32BufferAttribute(a,s));f('position',P,3);f('normal',N,3);f('loc',L,3);f('kind',K,1);f('skinWeight',W,4);eg.setAttribute('skinIndex',new T.Uint16BufferAttribute(S,4));eg.setIndex(I);this.em=eye();const e=new T.SkinnedMesh(eg,this.em);e.frustumCulled=false;e.bind(sk,m.bindMatrix);this.g.add(e);
+    this.sh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadow());this.sh.renderOrder=2;this.g.add(this.sh);
+    this.pos=V(-4.4,0,9.0);this.yaw=Math.PI*.8;this.speed=0;this.ph=0;this.lie=0;this.headDown=0;this.open=1;this.look=V(0,0,0);this.lookYaw=0;this.lookP=0;this.state='follow';this.t=0;this.wag=.5;this.br=0;this.turn=0;this.on={};this.blink=0;this.y=0}
+  // --- decide where to go
+  think(dt,pl,doorOpen,T_){const p=this.pos;let goal=null,face=null;this.t+=dt;const plIn=inside(pl.x,pl.z)&&pl.z<1.75,me=inside(p.x,p.z);
+    const dP=Math.hypot(pl.x-p.x,pl.z-p.z);
+    if(this.state==='follow'){
+      if(plIn||me){this.state='comein';this.wp=[[0,3.5],[0,2.7],[-.02,1.5],[-.2,.45],[DOGSPOT.x,DOGSPOT.z]];if(me)this.wp.splice(0,3)}
+      else{const a=pl.yaw+1.15,ox=pl.x+Math.sin(a)*.95,oz=pl.z+Math.cos(a)*.95;const q=pl.z<4.6&&Math.abs(pl.x)<1.2?[.62,3.95]:[ox,oz];const d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d>(this.speed>.05?.18:.75))goal=q;else face=[pl.x,pl.z]}}
+    else if(this.state==='comein'){goal=this.wp[0];if(!me&&p.z<4&&!doorOpen&&this.wp.length>3)goal=null;if(goal&&Math.hypot(goal[0]-p.x,goal[1]-p.z)<.16){this.wp.shift();if(!this.wp.length){this.state='circle';this.t=0;this.turned=0;goal=null}}}
+    else if(this.state==='circle'){// turn around a couple of times, the way dogs do
+      const r=1.55*dt;this.turned+=r;this.yaw+=r;this.turn=1;this.speed=lerp(this.speed,.34,dt*4);p.x+=Math.sin(this.yaw)*this.speed*dt*.8;p.z+=Math.cos(this.yaw)*this.speed*dt*.8;
+      const end=Math.abs(((this.yaw-DOGSPOT.yaw+Math.PI)%6.28318+6.28318)%6.28318-Math.PI)<.07;if(this.turned>6.4&&end){this.state='lie';this.t=0;this.on.settle?.()}return}
+    else if(this.state==='lie'){this.speed=lerp(this.speed,0,dt*5);p.x=lerp(p.x,DOGSPOT.x,dt*.8);p.z=lerp(p.z,DOGSPOT.z,dt*.8);if(this.t>.5)this.lie=Math.min(1,this.lie+dt/2.3);return}
+    let want=0;if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;const r=clamp(a*4,-2.6,2.6);this.yaw+=r*dt;this.turn=clamp(r/2.6,-1,1);want=clamp(d*1.5,.35,dP>3.5&&!me?2.2:me?.75:1.35)*clamp(1.15-Math.abs(a)*.75,.12,1)}
+    else{this.turn*=.95;if(face){let a=Math.atan2(face[0]-p.x,face[1]-p.z)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;if(Math.abs(a)>.9){const r=clamp(a,-1,1)*1.2;this.yaw+=r*dt;this.turn=r;want=.12}}}
+    this.speed=lerp(this.speed,want,Math.min(1,dt*3.5));p.x+=Math.sin(this.yaw)*this.speed*dt;p.z+=Math.cos(this.yaw)*this.speed*dt}
+  update(dt,time,pl,doorOpen,hands){this.think(dt,pl,doorOpen,time);
+    this.y=lerp(this.y,floorAt(this.pos.x,this.pos.z)+(inside(this.pos.x,this.pos.z)&&this.pos.z<.3?.02:0),Math.min(1,dt*9));this.g.position.set(this.pos.x,this.y,this.pos.z);this.mat.uniforms.uGround.value=this.y;this.g.rotation.y=this.yaw;
+    const L=smooth(0,1,this.lie),Lf=smooth(0,.7,this.lie),Lh=smooth(.25,1,this.lie),sp=this.speed;
+    // attention: look at you, then drift off
+    const head=this.headW||V(0,1,0);const near=Math.hypot(pl.x-head.x,pl.z-head.z);let pet=false;for(const h of hands)if(h.distanceTo(head)<.24||h.distanceTo(this.g.position.clone().add(V(0,.25,0)))<.3)pet=true;
+    if(pet){this.petT=2.5}this.petT=Math.max(0,(this.petT||0)-dt);const sleepy=this.state==='lie'&&this.t>11&&!this.petT;const dozing=this.state==='lie'&&this.t>26&&!this.petT;
+    if(this.petT>0&&this.t>12)this.t=12;
+    if(sleepy&&!this.sighed){this.sighed=1;this.on.sigh?.()}
+    this.headDown=lerp(this.headDown,sleepy?1:0,Math.min(1,dt*(sleepy?1.1:1.6)));
+    this.blink-=dt;if(this.blink<-.16)this.blink=2+Math.random()*4;const bl=this.blink<0?0:1;const wantOpen=dozing?0:sleepy?.35:this.petT>0?.55:1;this.open=lerp(this.open,wantOpen,dt*1.3);this.em.uniforms.uOpen.value=clamp(this.open)*bl;
+    let ly=Math.atan2(pl.x-this.pos.x,pl.z-this.pos.z)-this.yaw;ly=((ly+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;const see=Math.abs(ly)<2&&(sp<.3||near<2)?1:.0;const hd=this.headDown;
+    this.lookYaw=lerp(this.lookYaw,clamp(ly,-1.05,1.05)*see*(1-hd)+this.turn*.3*(1-see),dt*2.5);this.lookP=lerp(this.lookP,clamp(-Math.atan2(pl.y-this.y-.7*(1-L)-.35*L,Math.max(near,.6)),-.3,.4)*see*(1-hd),dt*2.5);
+    this.wag=lerp(this.wag,this.petT>0?1:this.state==='lie'?0:.55,dt*1.5);
+    // breathing slows as it falls asleep
+    const rate=lerp(1.6,.85,L*hd);this.br+=dt*rate*2.2;const b=Math.sin(this.br);this.mat.uniforms.uBreath.value=b*(.45+.55*L);this.breath=b;
+    // --- skeleton
+    const Q=[],P=[];const set=(n,q)=>{const i=ID[n],pa=BONES[i][1];Q[i]=q;if(pa>=0)P[i]=REST[i].clone().sub(REST[pa]).applyQuaternion(Q[pa]).add(P[pa])};
+    this.ph+=dt*(sp>.03?lerp(1.15,2.1,clamp(sp/2)):0)*(1+Math.abs(this.turn)*.2*(sp<.3?1:0));const ph=this.ph,g=clamp(sp/.35);const bob=.009*g*Math.sin(ph*12.566);
+    const curl=.42*L;P[0]=V(0,lerp(.5+bob,.148,Lh),-.25+.02*L);const roll=.42*Lh;
+    set('pelvis',eul(.03*g*Math.sin(ph*12.566+1)-.03*L*0,-.10*curl-this.turn*.12,roll));set('spine',eul(lerp(0,.0,L)+(Lh-Lf)*-.42,curl*.55,roll*.6));set('chest',eul((Lh-Lf)*-.2,curl+this.turn*.16,roll*.12));
+    // front end goes down first
+    const cy=lerp(.5,.155,Lf);{const d=cy-P[2].y;P[2].y=lerp(P[2].y,cy,L>0?1:0);}
+    const nr=REST[4].clone().sub(REST[3]).normalize();const up=V(this.lookYaw*.12,.86-.05*g,.50+.1*g).normalize(),down=V(.34,-.60,.80).normalize();const lieUp=V(.1+this.lookYaw*.15,.84,.52).normalize();const nd=up.clone().lerp(lieUp,L).lerp(down,hd).normalize();nd.y+=.03*g*Math.sin(ph*12.566);
+    set('neck',new T.Quaternion().setFromUnitVectors(nr,nd.normalize()).multiply(eul(0,curl*.5*(1-hd),0)));
+    set('head',eul(lerp(this.lookP+.05,.03,hd),lerp(this.lookYaw*.9+curl*(1-Math.abs(this.lookYaw)*.4),curl+.38,hd),lerp(0,.10,hd)));
+    const tw=(Math.sin(time*.7)>.965?Math.sin(time*30)*.25:0);set('earL',eul(-.12*hd+tw,0,-.10-.16*hd-.1*(this.petT>0?1:0)));set('earR',eul(-.12*hd,0,.10+.16*hd+.1*(this.petT>0?1:0)));
+    const w=Math.sin(time*(this.petT>0?9:6.5))*.38*this.wag;const tdir=(n,c,a,l)=>{const r=REST[ID[c]]?REST[ID[c]].clone().sub(REST[ID[n]]).normalize():V(0,-.1,1).normalize();return new T.Quaternion().setFromUnitVectors(r,V(...mv(a,l,Lh)).normalize())};
+    const lw=w*.8*L;set('tail0',tdir('tail0','tail1',[w*.6,.8,-.6],[.55+lw,-.42,-.75]));set('tail1',tdir('tail1','tail2',[w,.9,.3],[.95,-.02+Math.abs(lw)*.5,.12+lw]));set('tail2',tdir('tail2','_',[w*1.2,.0,1],[.62,-.04+Math.abs(lw)*.6,.85]));
+    // legs by inverse kinematics
+    const leg=(n1,n2,n3,target,pole,q3)=>{set(n1,Q[BONES[ID[n1]][1]].clone());const A=P[ID[n1]],r1=REST[ID[n2]].clone().sub(REST[ID[n1]]),r2=REST[ID[n3]].clone().sub(REST[ID[n2]]),a=r1.length(),c=r2.length();const D=target.clone().sub(A);let d=clamp(D.length(),Math.abs(a-c)+.004,a+c-.002);D.normalize();const x=(a*a-c*c+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));const pv=pole.clone().addScaledVector(D,-pole.dot(D)).normalize();const kn=A.clone().addScaledVector(D,x).addScaledVector(pv,h),en=A.clone().addScaledVector(D,d);
+      const fr=(ra,da,pl)=>{const m=(z,y)=>{z=z.clone().normalize();const s=new T.Vector3().crossVectors(y,z).normalize(),u=new T.Vector3().crossVectors(z,s);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(s,u,z))};return m(da,pl).multiply(m(ra,V(0,0,n1.startsWith('arm')?-1:1)).invert())};
+      set(n1,fr(r1,kn.clone().sub(A),pv));set(n2,fr(r2,en.clone().sub(kn),pv));set(n3,q3)};
+    const stride=sp/lerp(1.15,2.1,clamp(sp/2));const trot=smooth(1.2,1.9,sp);
+    for(const s of[1,-1]){const S=s>0?'L':'R';
+      const foot=(off,duty)=>{const f=((ph+off)%1+1)%1;if(f<duty)return[(.5-f/duty)*stride*duty,0,0];const k=(f-duty)/(1-duty);return[(-.5+smooth(0,1,k))*stride*duty,Math.sin(k*Math.PI)*(.05+.03*trot)*g,Math.sin(k*Math.PI)*g]};
+      const du=lerp(.64,.5,trot);const ff=foot((s>0?.25:.75)+(trot*(s>0?-.25:-.25)),du),hf=foot((s>0?0:.5)+trot*(.5),du);
+      const sh=P[2].clone().add(REST[ID['arm'+S]].clone().sub(REST[2]).applyQuaternion(Q[2]));
+      const st=V(s*.082,.10+ff[1],.135+ff[0]);const fw=V(0,0,1).applyQuaternion(Q[2]),sd=V(1,0,0).applyQuaternion(Q[2]);const ld=sh.clone().addScaledVector(fw,.165-(s<0?.02:0)).addScaledVector(sd,s*-.004);ld.y=.036;
+      leg('arm'+S,'fore'+S,'paw'+S,st.lerp(ld,Lf),V(s*.12,-.02,-1).lerp(V(s*.75,-.1,-1),Lf).applyQuaternion(eul(0,curl*Lf,0)),eul(lerp(ff[2]*.9,-1.32,Lf),curl*Lf,0));
+      const hs=V(s*.086,.155+hf[1],-.305+hf[0]);const lx=s>0?.175:.06;const hl=V(lx,.036,-.235+(s>0?.02:-.04));
+      leg('thigh'+S,'shin'+S,'hock'+S,hs.lerp(hl,Lh),V(s*.1,.1,1).lerp(s>0?V(.55,.35,1):V(-.45,.55,1),Lh),eul(lerp(hf[2]*.55+(-hf[0])*.5,-1.12,Lh),(s>0?.45:.1)*Lh,0))}
+    this.b.forEach((k,i)=>{const pa=BONES[i][1];if(pa<0){k.position.copy(P[i]);k.quaternion.copy(Q[i])}else{const inv=Q[pa].clone().invert();k.quaternion.copy(inv).multiply(Q[i]);k.position.copy(P[i]).sub(P[pa]).applyQuaternion(inv)}});
+    this.headW=P[4].clone().applyAxisAngle(V(0,1,0),this.yaw).add(this.g.position);
+    this.sh.position.set(.03*L,.012+(inside(this.pos.x,this.pos.z)?.004:.02),-.02);this.sh.scale.set(lerp(.5,.72,L),1,lerp(1.05,1.15,L));this.sh.material.uniforms.uA.value=lerp(.45,.72,L);
+    const st=Math.floor(ph*4);if(st!==this.lastStep&&sp>.15){this.lastStep=st;this.on.step?.(inside(this.pos.x,this.pos.z)||this.pos.z<3.55&&Math.abs(this.pos.x)<.95)}}
+}

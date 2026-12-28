@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cozy cabin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A small cabin in the falling snow, with a fire, a husky and a warm bed. Made for a VR headset.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1226'/><path d='M4 17 16 7l12 10v2H4z' fill='%23e9eef8'/><path d='M7 18h18v9H7z' fill='%23774a28'/><path d='M13 20h6v7h-6z' fill='%23ffb55c'/></svg>">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#070b18;color:#f6ead6;font:17px/1.5 Georgia,'Iowan Old Style','Times New Roman',serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+main{position:fixed;left:clamp(20px,6vw,88px);bottom:clamp(24px,8vh,84px);max-width:26rem;transition:opacity .6s;text-shadow:0 1px 14px #050814}
+.in main{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+h1{font-size:clamp(38px,6vw,60px);line-height:1.02;font-weight:500;margin:0 0 14px;letter-spacing:-.01em}p{margin:0 0 20px}
+button{font:inherit;font-size:19px;min-height:54px;padding:10px 26px;border-radius:10px;border:1.5px solid #f6ead6aa;background:#0b1226b8;color:#f6ead6;cursor:pointer;margin:0 10px 12px 0}
+#vr,button.main{background:#ffbe6b;border-color:#ffbe6b;color:#26140a}button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#note{font-size:15px;color:#dfd6c8;margin:6px 0 0}#track{height:5px;border-radius:3px;background:#f6ead62e;overflow:hidden;width:min(260px,70vw)}#bar{height:100%;width:0;background:#ffbe6b}
+#keys{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:15px;color:#f6ead6b8;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.in #keys{opacity:1;animation:out 1.5s 14s forwards}@keyframes out{to{opacity:0}}
+[hidden]{display:none!important}
+</style></head><body><canvas id="view" aria-label="The cabin in the snow"></canvas>
+<main><h1>Come in from the cold</h1><p>A small cabin, a full moon and falling snow. The fire is lit, and your husky will follow you in.</p>
+<div id="load"><p style="margin-bottom:8px">Lighting the fire…</p><div id="track"><div id="bar"></div></div></div>
+<div id="go" hidden><button id="vr">Enter in VR</button><button id="flat">Look around here</button></div><p id="note" role="status"></p></main>
+<div id="keys">Drag to look. W A S D to walk. L for the lamp. R to lie down. Click where you want to go.</div>
+<script type="module" src="main.js"></script></body></html>
