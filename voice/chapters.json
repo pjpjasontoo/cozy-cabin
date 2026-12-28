@@ -1,0 +1,54 @@
+{
+ "reader": "Mark F. Smith, for LibriVox",
+ "chapters": [
+  {
+   "title": "Into the Primitive",
+   "file": "originals/callofwild3_01_london_64kb.mp3",
+   "secs": 1439.4,
+   "from": 38.2,
+   "to": 1430
+  },
+  {
+   "title": "The Law of Club and Fang",
+   "file": "originals/callofwild3_02_london_64kb.mp3",
+   "secs": 1271.1,
+   "from": 22.2,
+   "to": 1262
+  },
+  {
+   "title": "The Dominant Primordial Beast",
+   "file": "originals/callofwild3_03_london_64kb.mp3",
+   "secs": 1990,
+   "from": 22.4,
+   "to": 1975
+  },
+  {
+   "title": "Who Has Won to Mastership",
+   "file": "originals/callofwild3_04_london_64kb.mp3",
+   "secs": 1229.1,
+   "from": 20.7,
+   "to": 1221
+  },
+  {
+   "title": "The Toil of Trace and Trail",
+   "file": "originals/callofwild3_05_london_64kb.mp3",
+   "secs": 2105.7,
+   "from": 23.1,
+   "to": 2091
+  },
+  {
+   "title": "For the Love of a Man",
+   "file": "originals/callofwild3_06_london_64kb.mp3",
+   "secs": 1837.3,
+   "from": 21.2,
+   "to": 1824
+  },
+  {
+   "title": "The Sounding of the Call",
+   "file": "originals/callofwild3_07_london_64kb.mp3",
+   "secs": 2386.4,
+   "from": 23.7,
+   "to": 2368
+  }
+ ]
+}

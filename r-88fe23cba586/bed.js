@@ -25,9 +25,15 @@ export class Covers{
     for(let it=0;it<3;it++){pin(frame(pu,fwd.clone().addScaledVector(u0,.001),M[1]),WAIST,WAIST.clone().applyMatrix4(M[0]));dirs=V();for(let i=0;i<2;i++){const h=HIP[i].clone().applyMatrix4(M[1]),v=feet[i].clone().sub(h),d=clamp(v.length(),.12,L1+L2-.004),dir=v.normalize(),n=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(),X=clamp((L1*L1-L2*L2+d*d)/(2*d),-L1,L1),kn=h.clone().addScaledVector(dir,X).addScaledVector(n,Math.sqrt(Math.max(0,L1*L1-X*X))),a=kn.clone().sub(h),b=h.clone().addScaledVector(dir,d).sub(kn);
         pin(frame(a.clone().negate(),n.clone().addScaledVector(dir,.001),M[2+i]),HIP[i],h);const q=pole.clone();if(Math.abs(q.clone().normalize().dot(b.clone().normalize()))>.98)q.addScaledVector(fwd,.5);pin(frame(b.clone().negate(),q,M[4+i]),KNEE[i],kn);dirs.add(a.normalize())}
       pu=u0.clone().addScaledVector(dirs,-.28).normalize()}}
+  // the same body for anything else your bare hands do: standing, bending to the work, crouched by Balto, or sat in the chair. j.bend leans you over it
+  stand(j,stoop,dt){const x=this.x,L=x.life;if(j.bed||this.on||x.resting==='bed'||x.robe.on)return this.away();const e=x.head,f=V(Math.sin(L.h),0,Math.cos(L.h)),r=V(-f.z,0,f.x),fl=x.floor,H=e.y-fl;
+    const sit=j.sit??(x.resting==='chair'?1:0),b=this.lean=lerp(this.lean??0,j.bend??0,1-Math.exp(-dt*3)),low=smooth(1.45,.95,H)*(1-sit),a=lerp(lerp(b,.62,low),-.13,sit);
+    const hip=e.clone().addScaledVector(f,-.8*Math.sin(a)).add(V(0,-.8*Math.cos(a),0)),feet=[1,-1].map(k=>hip.clone().addScaledVector(r,k*lerp(.11,.15,low)).addScaledVector(f,lerp(lerp(.03+.10*(j.gait?.(k)||0),.06,low),.46,sit)).setY(fl+.075+.07*Math.max(0,j.lift?.(k)||0)));
+    this.pose({eye:e.clone(),hip,fwd:f.clone().multiplyScalar(Math.cos(a)).add(V(0,-Math.sin(a),0)),feet,pole:f.clone().add(V(0,lerp(.12,.5,sit),0))});this.on=false;this.up=true}
+  away(){if(this.up){this.up=false;this.lean=0;if(!this.on)this.body.visible=false}}
   shoulder(k){return SHO[k>0?0:1].clone().applyMatrix4(this.bm.uniforms.uB.value[0])}
-  lying(){this.set(0,1);this.pose(LIE,1)}
-  clear(){this.set(0,0);this.body.visible=this.on=false}
+  lying(){this.up=false;this.set(0,1);this.pose(LIE,1)}
+  clear(){this.up=false;this.set(0,0);this.body.visible=this.on=false}
   update(){const bed=this.x.resting==='bed',job=this.x.life.job;if(job?.bed)return;if(bed&&!this.on)this.lying();else if(!bed&&this.on)this.clear()}
   getIn(){const L=this.x.life,x=this.x;x.via(()=>{x.unrest();const h=PI/2;x.goTo(.93,-.28,h);L.face(h);L.stoop=clamp(x.head.y-1.36,0,.6);x.lookDown(-.72);x.snd.near=1;
     const lie=()=>{x.settle();this.lying()},stand=()=>{const e=x.head;this.pose({eye:e.clone(),hip:V(e.x-.36,e.y-.70,e.z),fwd:V(1,0,0),feet:[V(e.x-.24,.055,e.z+.12),V(e.x-.24,.055,e.z-.12)],pole:V(1,.1,0)})};
