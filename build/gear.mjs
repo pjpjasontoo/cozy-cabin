@@ -33,6 +33,11 @@ const fy=[.026,.007,-.012,-.030],fl=[.93,1,.95,.8];const fist=p=>{let d=smin(con
 const pl=p=>{const a=((Math.atan2(p[0],p[1]+.02)*2.4)%1+1)%1<.42,b=((p[2]*24)%1+1)%1<.42;return C.plaid.map((x,i)=>x*(a&&b?.12:a||b?.45:1))};
 G.armOff=make([[fist,C.skin,8],[p=>Math.max(cone(p,[0,-.012,.095],[0,-.05,.33],.036,.056),.082-p[2])+.0022*Math.sin(p[2]*90+p[0]*40),pl,K.weave]],[-.085,-.12,-.10],[.085,.07,.40],.0066,.004);
 G.armCoat=make([[p=>Math.max(fist(p),p[2]-.075),C.skin,8],...sleeve],[-.10,-.14,-.10],[.10,.08,.40],.0066,.004);
+// an open hand for stroking, joined to its own forearm at the wrist (z = .08)
+const open=p=>{let d=smin(box(p,[.002,-.001,.012],[.036,.0125,.036],.012),cone(p,[0,-.001,.03],[0,0,.082],.026,.0225),.022);[[.029,.92],[.010,1],[-.009,.95],[-.027,.76]].forEach(([x,L])=>{const a=[x,.001,-.018],b=[x*1.10,.001,-.018-.040*L],c=[x*1.16,-.007,-.018-.078*L];d=smin(d,Math.min(cone(p,a,b,.0104,.0094),cone(p,b,c,.0094,.0076)),.006)});
+ return smin(d,Math.min(cone(p,[-.022,-.005,.040],[-.050,-.008,.010],.0140,.0112),cone(p,[-.050,-.008,.010],[-.060,-.010,-.018],.0112,.0088)),.012)};
+G.palm=make([[open,C.skin,8]],[-.09,-.04,-.12],[.06,.04,.12],.0058,.003);
+G.foreOff=make([[p=>cone(p,[0,0,.0],[0,-.004,.05],.0222,.026),C.skin,8],[p=>Math.max(cone(p,[0,-.004,.03],[0,-.03,.25],.035,.055),.022-p[2])+.0022*Math.sin(p[2]*90+p[0]*40),pl,K.weave]],[-.08,-.11,-.04],[.08,.07,.33],.0076,.004);
 G.upOn=make([[p=>cone(p,[0,0,.0],[0,0,.29],.068,.080)+.003*Math.sin(p[2]*70),C.canvas,K.weave]],[-.11,-.11,-.09],[.11,.11,.40],.014);
 G.upOff=make([[p=>cone(p,[0,0,.0],[0,0,.29],.056,.064)+.002*Math.sin(p[2]*80),pl,K.weave]],[-.09,-.09,-.08],[.09,.09,.38],.0085);
 const head={},parts=[];let at=0;const put=t=>{const b=Buffer.from(t.buffer,t.byteOffset,t.byteLength),pad=(4-b.length%4)%4;parts.push(b,Buffer.alloc(pad));const o=at;at+=b.length+pad;return[o,t.length]};

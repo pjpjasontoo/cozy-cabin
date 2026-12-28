@@ -6,19 +6,24 @@ An old trapper's cabin on a dark, snowy night, made for Meta Quest 3 and viewabl
 | --- | --- |
 | Left stick | Walk |
 | Right stick | Turn |
-| Point and pull the trigger | Use the door, coat pegs, log pile, lantern, bed, chair, Balto or his food bowl, or go to that spot on the ground |
-| A or X | Lantern on or off |
+| Point and pull the trigger | Use the door, coat pegs, log pile, kettle, lantern, journal, bed, chair, Balto or his food bowl, or go to that spot on the ground |
+| A | Lantern on or off |
+| X | Open or close the bedtime journal |
 | B or Y | Lie down on the bed, get up |
 
 The door shuts behind you and only opens when you point at it.
 
 At the coat pegs you take off your gloves, boots, coat and hat one at a time. Look down to watch, or pull the trigger to hurry. Lying in bed, pat the covers (or point at them) and Balto jumps up and curls up with you.
 
+Point at Balto to kneel and pet him. The fire is low when you arrive: add logs to build it up, or leave it.
+
+The bedtime journal is on the nightstand. It can take you through the evening while you relax, or prompt you one step at a time: snowy things off, kettle on, goodnight to Balto, a hot drink by the fire, lantern out, bed. It also sets how long the fire takes to burn down once you are in bed, and the volume of the fire, the storm and Balto. Getting up brings the room back.
+
 Hand tracking works too: pinch and point, then let go.
 
 ## Changing it
 
-`site/` is the finished page. `build/` generates its data: `scene.mjs` is the cabin, `bake.mjs` works out the light, `dog.mjs` is the husky, `gear.mjs` is the winter clothing, `textures.mjs` is the surface detail. `wardrobe.js` is the undressing. Apart from the fire, sounds are synthesised in `site/audio.js`.
+`site/` is the finished page. `build/` generates its data: `scene.mjs` is the cabin, `bake.mjs` works out the light, `dog.mjs` is the husky, `gear.mjs` is the winter clothing, `textures.mjs` is the surface detail. `wardrobe.js` is the undressing. `life.js` is the petting, the bedtime ritual, sleep mode and the journal. Apart from the fire, sounds are synthesised in `site/audio.js`.
 
     npm install
     npm run build
