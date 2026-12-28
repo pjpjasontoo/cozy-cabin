@@ -18,4 +18,10 @@ button{font:inherit;font-size:19px;min-height:54px;padding:10px 26px;border-radi
 <div id="load"><p style="margin-bottom:8px">Lighting the fire…</p><div id="track"><div id="bar"></div></div></div>
 <div id="go" hidden><button id="vr">Enter in VR</button><button id="flat">Look around here</button></div><p id="note" role="status"></p></main>
 <div id="keys">Drag to look. W A S D to walk. L for the lantern. R to lie down. Click a thing to use it, or the ground to go there.</div>
-<script type="module" src="main.js"></script></body></html>
+<script>
+// A page left open, or kept by the browser, swaps itself for the newest release.
+const RELEASE='61a599a266f9';
+async function newest(){if(RELEASE==='dev'||document.body.classList.contains('in'))return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^[0-9a-f]{12}$/.test(v)&&v!==RELEASE&&sessionStorage.tried!==v&&!document.body.classList.contains('in')){sessionStorage.tried=v;location.replace(location.pathname+'?v='+v)}}catch{}}
+newest();addEventListener('pageshow',newest);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newest()});
+</script>
+<script type="module" src="r-61a599a266f9/main.js"></script></body></html>
