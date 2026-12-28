@@ -107,7 +107,7 @@ export function cabin(){const g=new Mesh(),TOP=ROOF.top,SL=ROOF.s;
   let prev=null;for(let i=0;i<7;i++){const t=.2+i*.11,[x,z]=pathPoint(t),[x2,z2]=pathPoint(t+.01),L=Math.hypot(x2-x,z2-z),nx=(z2-z)/L,nz=-(x2-x)/L,px=x+nx*1.5,pz=z+nz*1.5,y=ground(px,pz);
     g.at().log([px,y-.2,pz],[px+rr(-.03,.03),y+.72,pz],.055,{c:hex('#5f4430'),rs:9});g.at(px,y+.75,pz).ball(.085,.055,.085,{sub:8,c:[.86,.9,.97],m:M.SNOW});
     if(prev)for(const h of[.3,.58]){const a=[prev[0],prev[1]+h,prev[2]],b=[px,y+h,pz];g.at().log(a,b,.034,{c:hex('#5f4430'),rs:8,seg:.25});g.log([a[0],a[1]+.035,a[2]],[b[0],b[1]+.035,b[2]],.028,{c:[.86,.9,.97],m:M.SNOW,capc:[.86,.9,.97],rs:7,seg:.25,wob:.3})}prev=[px,y,pz]}
-  stove(g);sag(g);age(g,fx);return g}
+  stove(g);console.log('quilt faces',quilt(g)>0?'up':'DOWN');sag(g);age(g,fx);return g}
 
 // The door is separate because it swings. Modelled shut, in place.
 export function door(){const g=new Mesh(),w=DOOR.w-.012,h=DOOR.h-.02;const C=hex('#6f5943');
@@ -139,11 +139,11 @@ function sag(g){for(let i=0;i<g.count;i++){const y=g.p[i*3+1],z=g.p[i*3+2];if(y<
 function age(g,fx){for(let i=0;i<g.count;i++){const m=g.m[i];if(m===M.SNOW||m===M.SHADE||m===M.EMBER)continue;const [x,y,z]=g.p.slice(i*3,i*3+3),c=g.c.slice(i*3,i*3+3),out=!(Math.abs(x)<2.7&&Math.abs(z)<2.40&&y<roofAt(x)+.01);
   const n1=fbm2(x*1.7+z*2.3+9,y*1.9-z*1.1,3),n2=fbm2(x*6+y*5,z*6-y*4+3,3),L=c[0]*.35+c[1]*.5+c[2]*.15;let k=1,gr=0;
   if(m===M.PLANK||m===M.LOG){gr=clamp((out?.85:.52)+n1*.8);k=.94+n1*.55+n2*.5;const floor=Math.abs(y)<.03&&!out;
-    if(floor){const walk=Math.exp(-(Math.min(Math.abs(x+.05)+Math.max(0,-z-.9),Math.hypot(x+.2,z+.6)*.8)**2)*2.2);k*=.55+.62*walk;gr=clamp(gr+walk*.3);const spill=fbm2(x*2.1+40,z*2.1,2);if(spill>.2)k*=.55;k*=1-.45*smooth(.5,0,Math.min(2.6-Math.abs(x),2.3-Math.abs(z)))}
-    else if(!out){k*=.52+.48*smooth(0,.9,y);k*=1-.65*smooth(1.9,.2,Math.hypot(x-fx,(z+2)*.8,Math.max(0,1.25-y)*1.4))*smooth(1.0,1.5,y);k*=1-.42*smooth(1.9,2.9,y);
+    if(floor){const walk=Math.exp(-(Math.min(Math.abs(x+.05)+Math.max(0,-z-.9),Math.hypot(x+.2,z+.6)*.8)**2)*2.2);const tread=Math.max(walk,.9*Math.exp(-(Math.hypot((x-1.0)*1.1,(z+.35)*.7)**2)*4),.9*Math.exp(-(Math.hypot(x-1.62,z-1.45)**2)*7));k*=.46+.86*tread;gr=clamp(gr+tread*.42);k*=1-.55*smooth(.75,.15,Math.hypot((x-fx)*.55,z+1.0));const spill=fbm2(x*2.1+40,z*2.1,2);if(spill>.2)k*=.55;k*=1-.45*smooth(.5,0,Math.min(2.6-Math.abs(x),2.3-Math.abs(z)))}
+    else if(!out){k*=.52+.48*smooth(0,.9,y);k*=1-.80*smooth(2.2,.25,Math.hypot(x-fx,(z+2)*.8,Math.max(0,1.25-y)*1.4))*smooth(1.0,1.5,y);k*=1-.42*smooth(1.9,2.9,y);
       const run=fbm2(x*8.5+z*8.5+3,y*.55,3);k*=1-.5*smooth(.08,.38,run)*smooth(.4,2.2,y);k*=1-.5*smooth(.75,.1,Math.hypot((x-STOVE.x)*.7,(z-STOVE.z)*.8))*smooth(.8,1.5,y)}
     for(let d=0;d<3;d++)c[d]=lerp(c[d],L*[1.0,.94,.86][d],gr)}
-  else if(m===M.STONE){k=1+n1*.55+n2*.45;const soot=smooth(.85,.05,Math.hypot((x-fx)*.75,Math.max(0,y-.9)*.5))*smooth(.72,.9,y);if(!out)k*=(1-.85*soot)*.86;const moss=smooth(.10,.4,fbm2(x*3+z*2,y*3+11,2))*(out?.6:.25);c[0]=lerp(c[0],.09,moss);c[1]=lerp(c[1],.10,moss);c[2]=lerp(c[2],.05,moss)}
+  else if(m===M.STONE){k=1+n1*.55+n2*.45;const soot=smooth(.85,.05,Math.hypot((x-fx)*.75,Math.max(0,y-.9)*.5))*smooth(.72,.9,y);if(!out)k*=(1-.85*soot)*.86*(1-.72*smooth(.62,.12,Math.abs(x-fx)*.8+.10*n1+.05*n2-.02)*smooth(.80,.98,y)*smooth(3.0,1.2,y));const moss=smooth(.10,.4,fbm2(x*3+z*2,y*3+11,2))*(out?.6:.25);c[0]=lerp(c[0],.09,moss);c[1]=lerp(c[1],.10,moss);c[2]=lerp(c[2],.05,moss)}
   else if(m===M.METAL){const r=smooth(-.05,.3,n2+n1*.5)*.8;[.16,.075,.035].forEach((q,d)=>c[d]=lerp(c[d],q,r*.7));k=1+n2*.4}
   else{k=.84+n1*.4+n2*.35;for(let d=0;d<3;d++)c[d]=lerp(c[d],L*[1,.93,.82][d],.32)}
   k=clamp(k,.10,1.45);for(let d=0;d<3;d++)g.c[i*3+d]=clamp(c[d]*k,.004,.9)}}
@@ -198,6 +198,20 @@ function furnish(g,fx,R,rr){const CAN=['#7a6a55','#5d6a60','#7c4a36','#8a8068','
   lantern(fx-.78,1.46,-1.62,false);can(fx+.86,1.46,-1.6,.042,.10,CAN[3]);can(fx+.75,1.46,-1.66,.038,.085,CAN[2]);
   for(const [x,h] of[[.42,.05],[.5,.09],[.57,.035]]){g.at(fx+x,1.462,-1.6+rr(-.03,.03)).lathe([[.001,h],[.017,h-.004],[.021,h*.6],[.024,h*.3],[.034,0]],{n:12,c:hex('#c9b994'),m:M.SMOOTH})}
   g.at(fx-.45,1.5,-1.6,0,.35,.0).box(.15,.07,.10,{r:.006,c:hex('#5a4630'),m:M.PLANK}); // a tin box of matches
+  // old photographs: two on the mantel, two tacked up by the bed
+  const photo=(w,h,kind,put)=>{put().box(w+.034,h+.034,.012,{r:.004,seg:.05,c:kind%2?hex('#4a3422'):hex('#5d452c'),m:M.PLANK});const A=w/h,px=1/60;
+    put().grid(Math.round(58*Math.min(1,A)),Math.round(58*Math.min(1,1/A)),(u,v)=>[(u-.5)*w,(v-.5)*h,.0085],{m:M.SMOOTH,col:(u,v)=>{const X=(u-.5)*A,n=fbm2(u*7+kind*9,v*7,3);let q=.60+.18*v+.08*n;const ink=(d,c)=>{q=lerp(q,c+.05*n,smooth(px,-px,d))},el=(cx,cy,rx,ry)=>(Math.hypot((X-cx)/rx,(v-cy)/ry)-1)*Math.min(rx,ry),bx2=(cx,cy,rx,ry)=>Math.max(Math.abs(X-cx)-rx,Math.abs(v-cy)-ry),tri=(cx,cy,w2,h2)=>Math.max(cy-v,Math.abs(X-cx)-w2*(1-(v-cy)/h2));
+      const hill=.40+.10*noise2(u*2.4+kind*5,2);ink(v-hill-.14,.44);ink(v-hill,.74);
+      const man=(a,y,k)=>{ink(bx2(a-.035*k,y+.15*k,.026*k,.16*k),.14);ink(bx2(a+.035*k,y+.15*k,.026*k,.16*k),.14);ink(bx2(a,y+.40*k,(.085-.02*(v-y)/k)*k,.13*k),.20);ink(el(a,y+.60*k,.045*k,.058*k),.52);ink(el(a,y+.575*k,.036*k,.036*k),.24);ink(el(a,y+.645*k,.088*k,.014*k),.12);ink(bx2(a,y+.67*k,.045*k,.028*k),.12)};
+      const sit=(a,y,k)=>{ink(el(a+.02*k,y+.13*k,.13*k,.14*k),.22);ink(el(a,y+.26*k,.095*k,.17*k),.22);ink(el(a,y+.23*k,.050*k,.15*k),.80);for(const s of[-1,1])ink(bx2(a+s*.045*k,y+.08*k,.024*k,.085*k),.78);for(const s of[-1,1])ink(tri(a+s*.062*k,y+.52*k,.034*k,.105*k),.16);ink(el(a,y+.47*k,.088*k,.082*k),.20);ink(el(a,y+.445*k,.060*k,.062*k),.80);ink(el(a,y+.435*k,.017*k,.013*k),.05);for(const s of[-1,1])ink(el(a+s*.034*k,y+.485*k,.009*k,.009*k),.05)};
+      if(kind===0){man(-.12,.12,1.05);sit(.20,.12,.72)}
+      if(kind===1){ink(bx2(0,.36,.36,.13),.26+.07*Math.sin(v*120));ink(tri(0,.47,.48,.26),.84);ink(bx2(-.02,.32,.05,.09),.07);ink(bx2(.20,.37,.05,.045),.72);ink(bx2(.28,.62,.03,.12),.2)}
+      if(kind===2){man(-.36,.10,1.0);man(-.04,.12,1.08);man(.30,.10,.94)}
+      if(kind===3)sit(0,.10,1.42);
+      const e=Math.min(u,1-u,v,1-v);q=lerp(.82,q,smooth(.045,.065,e))*(.80+.2*smooth(0,.3,e));q=clamp(q);return[q*.86,q*.72,q*.52].map(c=>c*c*.95)}})};
+  photo(.115,.15,0,()=>g.at(fx+.24,1.553,-1.615,-.16,-.10,.02));photo(.14,.10,1,()=>g.at(fx-.22,1.528,-1.61,-.16,.14,-.02));photo(.18,.13,2,()=>g.at(2.572,1.60,.62,0,-Math.PI/2,.03));photo(.12,.15,3,()=>g.at(2.572,1.55,.86,0,-Math.PI/2,-.045));
+  // sparks have been jumping out onto the boards for years
+  {const q=rng(97);for(let i=0;i<26;i++){const a=(q()-.5)*1.7,r=.92+q()*q()*.75,s=.006+.013*q()*q();g.at(fx+a,.0012+i*.00003,-1.95+r,0,q()*6,0,[1+q()*.8,1,1]).lathe([[.0001,.001],[s,.0008],[s*1.5,0]],{n:9,c:[.012,.009,.007],m:M.SMOOTH})}}
   // antlers over the fire
   const ax=fx,ay=1.87,az=-1.60;g.at(ax,ay-.05,az-.055,0,0,Math.PI/4*0).box(.24,.32,.045,{r:.02,seg:.06,c:DARK,m:M.PLANK,wob:.02});g.at(ax,ay,az-.01).ball(.055,.075,.045,{sub:9,c:BONE,m:M.SMOOTH});
   for(const s of[-1,1]){const p=(a,b,c)=>[ax+s*a,ay+b,az+c];const beam=[p(.03,.05,0),p(.14,.11,.03),p(.29,.22,.09),p(.36,.39,.16),p(.30,.55,.22)];const o={n:20,rs:8,c:hex('#8a7352'),m:M.LOG,us:.6,col:u=>[lerp(.26,.52,u),lerp(.18,.42,u),lerp(.11,.29,u)]};g.at().tube(beam,u=>.021*(1-u*.8)+.002,o);
@@ -270,6 +284,12 @@ function furnish(g,fx,R,rr){const CAN=['#7a6a55','#5d6a60','#7c4a36','#8a8068','
 }
 
 // ---- the bed furs: thick pelts sewn together, with a pale sheepskin turned back under your chin. The page grows the hair.
+// a patchwork quilt, much mended, folded over the foot of the bed
+function quilt(g){const {x:bx,w:BW,z0}=BED,PC=['#7d3f33','#93835f','#46545f','#8a6d3e','#66504f','#55634b','#a8946c','#5d3d2f','#6f7a80'].map(hex),q=rng(63),A=Array.from({length:300},()=>PC[(q()*9)|0]),L=.92,hw=BW/2+.03;
+  g.at().grid(112,66,(u,v)=>{const q0=(u-.5)*2,a=Math.abs(q0),sg=Math.sign(q0),f=.72,sv=v*L,top=.42;let x,dy=0;if(a<f)x=q0/f*hw;else{const t=(a-f)/(1-f);x=sg*(hw+.065*Math.sin(Math.min(1,t*1.8)*1.57)+.012*Math.sin(v*23)*t);dy=.27*Math.pow(t,1.25)*(1+.12*Math.sin(v*9+sg))}
+      let y,z;const sag=.012*noise2(u*7,v*7)+.03*smooth(0,.05,sv);if(sv<top){z=z0+top-sv;y=.79+sag}else{const t=sv-top,r=.07,b=Math.min(1.5708,t/r);z=z0-Math.sin(b)*r-.026*Math.sin(u*19+v*3)*smooth(.05,.3,t);y=.79+sag-(1-Math.cos(b))*r-Math.max(0,t-r*1.5708)}
+      return[bx+x,y-dy*(sv<top?1:Math.max(.25,1-(sv-top)*1.6)),z]},{m:M.WEAVE,us:1.9,vs:1.2,col:(u,v)=>{const a=u*14,b=v*7,i=(a|0)+(b|0)*15,fu=a%1,fv=b%1,tri=(i*7)%4===0&&fu+fv>1,st=Math.min(fu,fv,1-fu,1-fv),bd=Math.min(u*1.6,(1-u)*1.6,v,1-v);let c=tri?A[i+140]:A[i%140];if(bd<.022)c=hex('#5a3328');else if(i===38||i===67){const e=Math.max(Math.abs(fu-.5),Math.abs(fv-.5));if(e<.36)c=hex('#4b5a72');if(Math.abs(e-.36)<.06)c=hex('#a08e68')}return c.map(k=>k*(st<.07?.55:1)*(.95+.3*fbm2(u*9,v*9,3)))}});
+  let up=0;for(let i=g.count-113*67;i<g.count;i+=17)up+=g.n[i*3+1];return up}
 export function furs(){const g=new Mesh(),{x:bx,w:BW,z0,z1}=BED;
   const lay=(lift,za,zb,hw,drop,sd,amp,round)=>(u,v)=>{const s=(u-.5)*2,a=Math.abs(s),z=lerp(za,zb,v)+.03*noise2(s*2+sd,v*3),flat=.74;let x,y;if(a<flat){const q=s/flat;x=q*hw;y=-.035*q*q*q*q}else{const q=(a-flat)/(1-flat);x=Math.sign(s)*(hw+.075*Math.sin(Math.min(1,q*1.6)*1.57));y=-.035-drop*(1+.16*Math.sin(z*4.3+s*2+sd)+.10*noise2(z*7,s+sd))*Math.pow(q,1.35)}
     const e=smooth(0,round,v)*smooth(1,1-round,v),nest=smooth(.34,.68,Math.hypot(bx+x-BEDDOG.x,z-BEDDOG.z)),puff=amp*lerp(.35,1+1.5*fbm2(x*2.6+sd,z*2.6,3)+.35*Math.sin(z*6+fbm2(x*2,z*2+sd,2)*5),nest);return[bx+x,.555+(lift+puff*(a<flat?1:1-(a-flat)/(1-flat)))*Math.sqrt(e)+y,z]};

@@ -37,7 +37,7 @@ async function build(){
   life=new Life({scene,snd,robe,dog,U,head,fwd,upv,free,goTo,tagFor,dress,call:()=>{dog.call=true},get resting(){return resting},get fading(){return !!fadeDo||fadeV>.6},get lampOn(){return lampOn},get floor(){return floorY.v},gutter:1,
     via:(f,h)=>viaFade(f,h,life?.rit?.auto?.36:1),rest,rise,sit:w=>{resting=w;settle();if(!R.xr.isPresenting)yawV=rig.rotation.y},unrest(){if(resting){resting=null;dog.call=false;rig.position.y=0;floorY.v=0;if(!R.xr.isPresenting)cam.position.y=1.62;readHead()}},
     lampOut:on=>{lampOn=!!on;if(on)snd.click(true)},lookDown:a=>{if(!R.xr.isPresenting){pitchV=a;yawV=rig.rotation.y;look();readHead()}},feel:(i,a)=>{if(a>0)for(const k of ctl)if(k.src&&(k.src.handedness==='left')===(i===1))buzz(k,a,20)}});
-  for(const k of['fire','storm','dog'])try{const v=localStorage['vol_'+k];if(v!==undefined)snd.vol[k]=+v}catch{}
+  for(const k of['fire','storm','house','dog'])try{const v=localStorage['vol_'+k];if(v!==undefined)snd.vol[k]=+v}catch{}
   // the room, as the dark windows see it
   {const rt=new T.WebGLCubeRenderTarget(128,{type:T.UnsignedByteType});rt.texture.colorSpace=T.NoColorSpace;const cc=new T.CubeCamera(.05,60,rt);cc.position.set(0,1.35,.1);scene.add(cc);for(const m of[snowNear,snowFar,dog.g,robe.root])m.visible=false;life.sK.visible=life.sM.visible=false;U.uFire.value=.75;U.uExpo.value=1.3;const enc=mat.fragmentShader;cc.update(R,scene);
     // blur gently by reading back through mipless linear filtering; stored linear, shader squares it, so re-store as a square root

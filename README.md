@@ -17,7 +17,7 @@ At the coat pegs you take off your gloves, boots, coat and hat one at a time. Lo
 
 Point at Balto to kneel and pet him. The fire is low when you arrive: add logs to build it up, or leave it.
 
-The bedtime journal is on the nightstand. It can take you through the evening while you relax, or prompt you one step at a time: snowy things off, kettle on, goodnight to Balto, a hot drink by the fire, lantern out, bed. It also sets how long the fire takes to burn down once you are in bed, and the volume of the fire, the storm and Balto. Getting up brings the room back.
+The bedtime journal is on the nightstand. It can take you through the evening while you relax, or prompt you one step at a time: snowy things off, kettle on, goodnight to Balto, a hot drink by the fire, lantern out, bed. It also sets how long the fire takes to burn down once you are in bed, a wake-up after a nap, and the volume of the fire, the storm, the cabin's own creaks and Balto. A nap ends with a slow dawn, a few birds and Balto stirring. Getting up brings the room back; lying down again brings back the night.
 
 Hand tracking works too: pinch and point, then let go.
 
