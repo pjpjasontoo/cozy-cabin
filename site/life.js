@@ -51,7 +51,7 @@ export class Life{
     const on=(kind,w)=>{if(kind==='e'){const c=D.coatAt(D.ear[j.e]),r=V().crossVectors(c.n,Y).normalize(),b=V().crossVectors(c.n,r),f=w*13;return{p:c.p.addScaledVector(r,.013*Math.sin(f)).addScaledVector(b,.010*Math.cos(f)),n:c.n}}return D.along(smooth(.06,.80,w))};
     let w=0,kind='s';if(seg>=0&&u>=0){kind=seq[seg];w=(u-q0)/len(kind);const c=on(kind,w);p=c.p;n=c.n;if(seg>0){const nk=w<.16?1-w/.16:0;if(nk>0){const pr=on(seq[seg-1],1),e=smooth(0,1,1-nk);p=pr.p.lerp(p,e);n=pr.n.lerp(n,e).normalize();lift=.07*Math.sin(e*PI)}}}
     else{const c=on('s',u<0?0:1);p=c.p;n=c.n}
-    if(seg!==j.seg){j.seg=seg;if(seg>=0){if(kind==='e'){D.scrS=j.e===0?-1:1;S.groan(D.headW.x,D.y,D.headW.z);for(let i=0;i<6;i++)setTimeout(()=>S.stroke(p,.32),i*420)}else setTimeout(()=>S.stroke(p,1.5),260)}}
+    if(seg!==j.seg){j.seg=seg;if(seg>=0){if(kind==='e'){D.scrS=j.e===0?-1:1;S.groan(D.headW.x,D.y,D.headW.z);for(let i=0;i<6;i++)setTimeout(()=>S.stroke(p,.32),i*420)}else{setTimeout(()=>S.stroke(p,1.5),260);if(seg===0||seg===3)S.purr(D.headW.x,D.y,D.headW.z,seg?.8:1)}}}
     if(kind==='e'&&seg>=0)D.scrT=.25;
     n.lerp(Y,.35).normalize();const P=p.clone().addScaledVector(n,(x.robe.on?.058:.044)+lift);const inK=smooth(0,.9,t),outK=smooth(out,out+.8,t),rest=this.x.resting==='bed'?this.shoulder(k).add(V(k*.06,-.16,-.40)):this.loc(k*.26,-.62,-.18),K=inK*(1-outK);const at=rest.lerp(P,K);at.y+=.10*Math.sin(K*PI);
     const dir=P.clone().sub(this.shoulder(k));this.reach(j.i,at,{flat:true,n:Y.clone().lerp(n,K).normalize(),dir});x.U.uPalm.value.copy(K>.9&&lift<.03?at:V(0,-9,0));x.feel(j.i,K>.95&&lift<.01?(kind==='e'?.16:.07):0);

@@ -3,7 +3,7 @@
 import {FIRE,LAMP,rng,clamp,lerp} from './layout.js';
 const TAU=Math.PI*2;
 // how loud each recording plays, set with build/loudtest.mjs to sit a little above the fire without jumping out
-const G={zip:0.096,coat:0.036,boot:0.4,snow:0.083,wood:0.099,creak:0.16,slam:0.45,pour:0.12,blow:0.061,covers:0.09,rustle:0.041,shake:0.5,chew:0.27,sigh:0.11,groan:0.087,settle:0.081,breath:0.011};
+const G={zip:0.096,coat:0.036,boot:0.4,snow:0.083,wood:0.099,creak:0.16,slam:0.45,pour:0.12,blow:0.061,covers:0.09,rustle:0.041,shake:0.5,chew:0.27,sigh:0.11,groan:0.087,settle:0.081,purr:.15,breath:0.011};
 // Long bed of fire: a low breathing roar, a soft hiss, and thousands of tiny wood crackles that come in flurries.
 export function fireBed(sr,secs,seed){const n=Math.floor(sr*secs),o=new Float32Array(n),r=rng(seed),X=Math.floor(sr*1.5);
   let b=0,b2=0,b3=0,h1=0,h2=0,lp=0;const lfo=(t,f,p)=>Math.sin(TAU*f*t+p);const p=[r()*6,r()*6,r()*6,r()*6];
@@ -22,7 +22,7 @@ function snap(o,sr,at,r,amp,tone){const s=Math.floor(at*sr),f=lerp(900,4200,r()*
 // a proper pop, as a pocket of sap goes
 export function popSound(sr,r){const o=new Float32Array(Math.floor(sr*.42));const big=r();snap(o,sr,.002,r,.42,.3);const f=lerp(620,240,big),d=.012+.016*big;for(let i=0;i<sr*.14;i++){const t=i/sr;o[i+90]+=.40*Math.exp(-t/d)*Math.sin(TAU*f*t*(1-t*1.3))*Math.min(1,i/14)}let q=.02+r()*.03;const k=2+(r()*5|0);for(let i=0;i<k;i++){snap(o,sr,q,r,.05+.10*r(),r());q+=.012+r()*.07}return o}
 export class Sound{
-  constructor(){this.ready=false;this.vol={fire:1,storm:1,house:1,dog:1};this.mul=1;this.calm=0;this.lvl=.55;this.near=1;for(const k of['paw','sigh','chew','flop','shake','leap','land','thump','groan','dream']){const f=this[k];this[k]=(...a)=>{this.mul=this.vol.dog;f.apply(this,a);this.mul=1}}}
+  constructor(){this.ready=false;this.vol={fire:1,storm:1,house:1,dog:1};this.mul=1;this.calm=0;this.lvl=.55;this.near=1;for(const k of['paw','sigh','chew','flop','shake','leap','land','thump','groan','dream','purr']){const f=this[k];this[k]=(...a)=>{this.mul=this.vol.dog;f.apply(this,a);this.mul=1}}}
   // the cut recordings: a list of takes for each name
   unpack(buf){try{const n=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),d=new Int16Array(buf,4+n);this.takes={};for(const [k,L] of Object.entries(h.clips))this.takes[k]=L.map(([at,len])=>{const b=this.c.createBuffer(1,len,h.rate),o=b.getChannelData(0);for(let i=0;i<len;i++)o[i]=d[at+i]/32768;return b})}catch(e){this.takes=null}}
   // play one take, never the same one twice running; false if there is no recording, so the made-up sound can stand in
@@ -56,6 +56,8 @@ export class Sound{
   // a hand in his fur, and what he thinks of it
   stroke(p,d=1.3){this.burst(this.white,{at:[p.x,p.y,p.z],dur:d,f:1500,f2:950,q:.5,g:.030,att:d*.35,send:.1})}
   thump(x,y,z){this.burst(this.noise,{at:[x,y+.03,z],dur:.09,f:125,q:1.2,g:.42,send:.4})}
+  // low and content; the top is taken off to lose the hiss in the recording
+  purr(x,y,z,k=1){this.take('purr',{at:[x,y+.2,z],g:G.purr*k,vary:.03,att:.5,low:2600,send:.1})}
   groan(x,y,z){if(this.take('groan',{at:[x,y+.2,z],g:G.groan,vary:.03,send:.2}))return;const at=[x,y+.2,z];this.burst(this.noise,{at,dur:1.1,f:210,f2:135,q:9,g:.9,att:.3,send:.2});this.burst(this.white,{at,dur:1.0,f:620,f2:380,q:.9,g:.035,att:.3,delay:.25,send:.1})}
   dream(x,y,z){const at=[x,y+.12,z];for(let i=0;i<3;i++){const d=.3+i*.42+Math.random()*.12;this.burst(this.noise,{at,dur:.13,f:330,f2:210,q:5,g:.30,att:.02,delay:d,send:.2});this.burst(this.white,{at,dur:.09,f:800,q:.8,g:.022,delay:d,att:.02,send:.1})}}
   // the bedtime round

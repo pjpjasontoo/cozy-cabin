@@ -6,6 +6,7 @@ The files in `originals/` are untouched. `build/cutsounds.mjs` cuts the moments 
 
 | Used for | Freesound page | Uploaded by |
 |---|---|---|
+| Balto content, when petted or curled up on the bed | https://freesound.org/s/850799/ | lfyaudio |
 | Balto sighing | https://freesound.org/s/420100/ | 14GPanskaZakopcanik_Jonas |
 | Balto groaning when his ears are scratched | https://freesound.org/s/683970/ | eZZin |
 | Balto settling down | https://freesound.org/s/461835/ | 15GPanskaCepelak_Adam |
