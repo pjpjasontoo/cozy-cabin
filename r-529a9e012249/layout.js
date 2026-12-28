@@ -34,6 +34,7 @@ export const DRESS={x:-.82,z:1.66};         // where you stand to take your thin
 export const BOWL={x:.93,z:1.97};
 export const SACK={x:1.27,z:2.07};
 export const BEDDOG={x:1.70,z:-.80,y:.708,yaw:.75}; // where Balto curls up when you pat the bed
+export const RADIO={x:-2.475,y:.822,z:-1.56,yaw:1.20}; // on the sill of the big window
 export const PILE={x:-1.42,z:-1.78};
 
 const P=[[9.6,8.6],[4.6,7.9],[.3,7.4],[0,3.2]];
