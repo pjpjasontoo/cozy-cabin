@@ -11,7 +11,9 @@ An old trapper's cabin on a dark, snowy night, made for Meta Quest 3 and viewabl
 | X | Open or close the bedtime journal |
 | B or Y | Lie down on the bed, get up |
 
-You start outside with three choices: explore on your own, a guided bedtime routine that prompts each step, or an auto bedtime routine that takes you in from the snow and all the way to bed while you relax. X brings the routines back later.
+You start outside with three choices: explore on your own, a guided bedtime routine that prompts each step, or an auto bedtime routine that takes you in from the snow and all the way to bed while you relax. X brings the routines back later. In the guided routine a bright card names the next step and a golden arrow hangs over the thing to use; point at either and pull the trigger.
+
+It is made to be used sitting down. If your eyes are lower than a standing adult's, you are lifted to standing height until you get into bed; then lie back for real and the view settles onto the pillow.
 
 The door shuts behind you and only opens when you point at it.
 

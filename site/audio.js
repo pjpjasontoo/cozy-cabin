@@ -55,6 +55,9 @@ export class Sound{
   sip(p){const at=[p.x,p.y-.08,p.z];this.burst(this.white,{at,dur:.42,f:2100,f2:3300,q:2.2,g:.035,att:.15,send:0});this.burst(this.noise,{at,dur:.11,f:240,q:3,g:.22,delay:.75,send:0});this.burst(this.white,{at,dur:1.5,f:900,f2:480,q:.6,g:.020,delay:1.5,att:.4,send:0})}
   blow(p){const at=[p.x,p.y-.08,p.z];this.burst(this.white,{at,dur:.9,f:1050,f2:700,q:.5,g:.10,att:.16,send:.1})}
   page(p){const at=[p.x,p.y,p.z];this.burst(this.white,{at,dur:.42,f:2600,f2:1500,q:.45,g:.030,att:.16,send:.1});this.burst(this.white,{at,dur:.16,f:1300,f2:800,q:.6,g:.022,delay:.78,att:.02,send:.1})}
+  covers(d){for(let i=0;i<d*9;i++)this.burst(this.white,{at:[1.7,.8,-.1],dur:.2+Math.random()*.2,f:420+Math.random()*700,q:.5,g:.045,delay:i*.11,att:.08,send:.2});this.burst(this.noise,{at:[1.7,.7,-.1],dur:d,f:240,q:.6,g:.07,att:d*.4,send:.2})}
+  creak(){this.burst(this.noise,{at:[1.6,.4,0],dur:.5,f:210,q:9,g:.35,att:.1,send:.3});this.burst(this.noise,{at:[1.7,.4,-.6],dur:.35,f:290,q:12,g:.2,delay:.35,att:.08,send:.3})}
+  chime(p,done){if(!this.ready)return;const at=[p.x,p.y-.3,p.z];(done?[659,988]:[784,587]).forEach((f,i)=>this.note(at,f,f*.998,.5,.05,i*.13))}
   tap(p){this.burst(this.white,{at:[p.x,p.y,p.z],dur:.05,f:1500,q:.9,g:.05,send:.1})}
   // the kettle, from a tick to a low song; k from 0 to 1
   kettle(k,at){if(!this.ready)return;const C=this.c,t=C.currentTime;if(!this.kg){if(k<=0)return;const s=C.createBufferSource();s.buffer=this.white;s.loop=true;const g=this.kg=C.createGain();g.gain.value=0;const f=this.kf=C.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;const f2=this.kf2=C.createBiquadFilter();f2.type='bandpass';f2.Q.value=34;const g2=this.kg2=C.createGain();g2.gain.value=0;const p=this.pan(...at,.8,1.2);s.connect(f).connect(g).connect(p);s.connect(f2).connect(g2).connect(p);p.connect(this.out);s.start()}

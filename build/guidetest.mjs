@@ -1,0 +1,18 @@
+// The guided routine in the simulated headset, by someone sitting in a chair (eyes 1.12 m up) who only ever points at the golden arrow or the card. node build/guidetest.mjs [url]
+import fs from 'node:fs';import {chromium} from 'playwright-core';const U=process.argv[2]||'http://localhost:8137/';
+const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required','--mute-audio']});
+const p=await b.newPage({viewport:{width:1500,height:800}}),w=ms=>p.waitForTimeout(ms);p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,500)));
+await p.addInitScript({content:fs.readFileSync('node_modules/iwer/build/iwer.js','utf8')+';window.dev=new IWER.XRDevice(IWER.metaQuest3);dev.installRuntime({forceInstall:true});dev.stereoEnabled=true;dev.position.set(0,1.12,0);'});
+await p.goto(U+'?test');await p.waitForFunction(()=>window.cabin&&!document.getElementById('go').hidden,null,{timeout:120000});await p.click('#vr');await w(4500);
+const st=()=>p.evaluate(()=>{const L=cabin.life,g=L.guide;return{step:L.step,mode:g.mode,say:g.txt?.say,head:g.txt?.head,help:g.txt?.help,card:L.sign.visible?L.cardT:'',eye:+(cabin.state.head[1]-cabin.floorY.v).toFixed(2),real:+cabin.cam.position.y.toFixed(2),rest:cabin.state.resting}});
+// aim the right controller at a point in the world
+const aim=f=>p.evaluate(f=>{const L=cabin.life,V=cabin.V,g=L.guide,r=cabin.rig;let t;if(f.card!=null){const m=L.sign,q=L.CH[f.card];t=V(((q.x+q.w*.3)/1100-.5)*.88,(.5-(q.y+q.h/2)/900)*.72,0).applyMatrix4(m.matrixWorld)}else if(f.btn){const q=g.btns.find(b=>b.id===f.btn);if(!q)return;t=V(((q.x+q.w/2)/1000-.5)*.66,(.5-(q.y+q.h/2)/440)*.66*.44,0).applyMatrix4(g.m.matrixWorld)}else{if(!L.next)return;t=L.next.at();t.y+=g.z*.5}
+ r.updateMatrixWorld();const k=dev.controllers.right,o=V(.2,.85,-.25);k.position.set(o.x,o.y,o.z);o.applyMatrix4(r.matrixWorld);const d=t.sub(o).normalize().applyQuaternion(r.quaternion.clone().invert()),Q=new r.quaternion.constructor().setFromUnitVectors(V(0,0,-1),d);k.quaternion.set(Q.x,Q.y,Q.z,Q.w)},f);
+const pull=async f=>{await aim(f);await w(250);await aim(f);await w(120);await p.evaluate(()=>dev.controllers.right.updateButtonValue('trigger',1));await w(150);await p.evaluate(()=>dev.controllers.right.updateButtonValue('trigger',0))};
+console.log('at the start',JSON.stringify(await st()));await pull({card:1});await w(2200);
+let last='',n=0,k=0,said='';const t0=Date.now();for(;;){const s=await st();const key=s.step+s.mode+s.say+s.card;if(key!==last){last=key;console.log(((Date.now()-t0)/1000).toFixed(0)+'s',JSON.stringify(s));await w(500);await p.screenshot({path:`shots/q${String(n++).padStart(2,'0')}.png`})}
+ if(!s.step||Date.now()-t0>420000)break;if(s.card)await pull({card:0});else if(s.mode==='go'&&s.say===said)await pull(k++%2?{btn:'do'}:{});said=s.say;if(s.step==='read'){await w(6000);await p.evaluate(()=>cabin.reader.put())}await w(700)}
+console.log('end',JSON.stringify(await st()));
+// lying back for real: the head drops, and the view settles onto the pillow again
+await p.evaluate(()=>dev.position.set(0,.62,.35));await w(3500);console.log('lying back',await p.evaluate(()=>cabin.state.head.map(v=>+v.toFixed(2))));
+await p.screenshot({path:'shots/qz.png'});await p.evaluate(()=>{dev.position.set(0,1.12,0);cabin.rise()});await w(5000);console.log('up again',JSON.stringify(await st()));await p.evaluate(()=>dev.position.set(0,1.66,0));await w(4500);console.log('standing for real',JSON.stringify(await st()));await b.close();
