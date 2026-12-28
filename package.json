@@ -1,0 +1,18 @@
+{
+  "name": "cozy-cabin",
+  "version": "1.0.0",
+  "description": "A cozy snowy cabin in WebXR",
+  "scripts": {
+    "build": "node build/textures.mjs && node build/dog.mjs && node build/bake.mjs",
+    "serve": "node serve.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "iwer": "^2.10.0",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "type": "module",
+  "private": true
+}
