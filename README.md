@@ -22,4 +22,6 @@ Hand tracking works too: pinch and point, then let go.
     npm run build
     npm run serve
 
+`node build/publish.mjs` lays out `out/`, which is what the `gh-pages` branch holds. Each release gets its own folder, so returning visitors always get matching, current files.
+
 Built with [three.js](https://threejs.org) (MIT).
