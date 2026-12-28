@@ -9,7 +9,7 @@ const lathe=(p,n=26)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),n),tube=
 const TIP=V(-.152,.146,0),HOT=V(STOVE.x-.13,.732,STOVE.z-.22),COLD=V(STOVE.x+.12,.732,STOVE.z-.22),MUG=V(STOVE.x-.22,.7225,STOVE.z-.385);
 
 export class Life{
-  constructor(x){this.x=x;const s=x.scene;this.job=null;this.stoop=0;this.t=0;this.boil=-1;this.level=0;this.mugAt='stove';this.drunk=false;this.petted=false;this.rit=null;this.sleep={min:20,t:0,k:0};this.wisp=0;
+  constructor(x){this.x=x;const s=x.scene;this.job=null;this.stoop=0;this.t=0;this.boil=-1;this.level=0;this.mugAt='stove';this.drunk=false;this.petted=false;this.rit=null;this.sleep={min:20,t:0,k:0};this.nap={min:0,due:0,up:0,s:0,dawn:0,bed:false};try{this.nap.min=+localStorage.napMin||0}catch{}this.wisp=0;
     try{Object.assign(this,{sleepMin:+(localStorage.sleepMin??20)})}catch{this.sleepMin=20}this.sleep.min=this.sleepMin;
     this.dry=gear();this.dry.uniforms.uSnow.value=0;const add=(g,m=this.dry)=>{const o=new T.Mesh(g,m);o.frustumCulled=false;s.add(o);return o};
     const IRON=[.050,.046,.043],TIN=[.34,.35,.33],RIM=[.03,.035,.05];
@@ -101,6 +101,11 @@ export class Life{
   setSleep(m){this.sleep.min=m;try{localStorage.sleepMin=m}catch{}}
   runSleep(dt){const s=this.sleep,x=this.x,bed=x.resting==='bed';if(bed&&s.min>0){if(!this.rit||this.rit.i>7)s.t+=dt;if(s.t>12&&!s.told&&!this.job){s.told=1;this.say(`The fire will burn low over ${s.min} minutes`,5)}s.k=clamp(Math.max(0,s.t-20)/(s.min*60))}else{s.k=Math.max(0,s.k-dt/22);s.t=0;s.told=0}
     const k=s.k;this.calm=smooth(0,.92,k);x.snd.calm=this.calm;x.dog.calm=this.calm;this.fireK=lerp(1,.20,this.calm);this.dim=lerp(1,.40,smooth(.15,1,k));this.lampK=1-smooth(0,.14,k);if(k>.15&&x.lampOn)x.lampOut()}
+  // ---------- waking from a nap: a slow dawn, birds, and Balto stirring
+  setNap(m){this.nap.min=m;try{localStorage.napMin=m}catch{}const n=this.nap;n.due=m&&this.x.resting==='bed'?Date.now()+m*6e4:0;if(!m)n.up=0}
+  runNap(dt){const n=this.nap,x=this.x,bed=x.resting==='bed';if(bed&&!n.bed){n.up=0;n.due=n.min?Date.now()+n.min*6e4:0}if(!bed&&n.bed)n.due=0;n.bed=bed;if(n.due&&Date.now()>n.due){n.due=0;n.up=1;n.s=0}
+    n.dawn=clamp(n.dawn+(n.up?dt/(bed?210:70):-dt/45));const w=smooth(0,1,n.dawn),d=x.dog;x.U.uDawn.value=w*w;if(n.up){x.snd.birds(n.dawn,dt);const at=[[.34,()=>{d.rouse=4.5;x.snd.sigh(d.pos.x,d.pos.z)}],[.56,()=>{d.petT=Math.max(d.petT,2.5);d.rouse=6}],[.80,()=>{d.rouse=9;d.petT=Math.max(d.petT,4)}],[.93,()=>this.say('Good morning',6)]][n.s];if(at&&n.dawn>at[0]){n.s++;at[1]()}}
+    if(w>0){this.calm=lerp(this.calm,.12,w);x.snd.calm=this.calm;d.calm=lerp(d.calm,0,w);this.fireK=lerp(this.fireK,.62,w);this.dim=lerp(this.dim,1,w)}}
   get quiet(){return this.x.resting==='bed'&&this.sleep.t>45}
   // ---------- words that come and go
   say(t,secs=4,delay=0){this.wordQ={t,secs,delay}}
@@ -110,13 +115,14 @@ export class Life{
     const n=this.next;this.hintO=lerp(this.hintO||0,n?1:0,Math.min(1,dt*3));this.hint.visible=!!n&&this.hintO>.02;if(n){const p=n.at(),d=p.distanceTo(h);put(this.hint,n.say,.052*clamp(d,.7,4));const to=h.clone().sub(p).normalize();this.hint.position.copy(p).addScaledVector(to,Math.min(.3,d*.25));this.hint.lookAt(h);this.hint.material.opacity=this.hintO*(.74+.26*Math.sin(this.t*2.2))}}
   // ---------- the journal: choices for the night
   book(){const c=this.bc=document.createElement('canvas');c.width=1000;c.height=1000;const t=this.bt=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=this.page=new T.Mesh(new T.PlaneGeometry(.66,.66),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,color:new T.Color(.62,.60,.56)}));m.renderOrder=59;m.visible=false;this.x.scene.add(m);this.hot=null}
-  rows(){const S=this.sleep,vol=this.x.snd.vol,R=[];const chips=(y,label,L,cur,f)=>{R.push({y,label});L.forEach(([t,v],i)=>{const w=112,x0=478+i*(w+10);R.push({x:x0,y:y-44,w,h:72,t,on:v===cur,f:()=>f(v)})})};
-    R.push({x:70,y:170,w:860,h:92,t:'Take me through it while I relax',big:1,f:()=>this.ritual(true)},{x:70,y:276,w:860,h:92,t:'Guide me, one step at a time',big:1,f:()=>this.ritual(false)});
-    chips(468,'Fire fades, minutes',[['Off',0],['10',10],['20',20],['30',30]],S.min,v=>{this.setSleep(v);S.t=Math.min(S.t,20);S.told=1});
-    [['Fire','fire'],['Storm','storm'],['Balto','dog']].forEach(([l,k],i)=>chips(580+i*92,l,[['Off',0],['Low',.45],['Mid',1],['High',1.7]],vol[k],v=>{vol[k]=v;try{localStorage['vol_'+k]=v}catch{}}));
-    R.push({x:360,y:872,w:280,h:76,t:'Close',f:()=>this.showBook(false)});return R}
+  rows(){const S=this.sleep,vol=this.x.snd.vol,R=[];const chips=(y,label,L,cur,f)=>{R.push({y,label});L.forEach(([t,v],i)=>{const w=112,x0=478+i*(w+10);R.push({x:x0,y:y-38,w,h:64,t,on:v===cur,f:()=>f(v)})})};
+    R.push({x:70,y:150,w:860,h:84,t:'Take me through it while I relax',big:1,f:()=>this.ritual(true)},{x:70,y:246,w:860,h:84,t:'Guide me, one step at a time',big:1,f:()=>this.ritual(false)});
+    chips(420,'Fire fades, minutes',[['Off',0],['10',10],['20',20],['30',30]],S.min,v=>{this.setSleep(v);S.t=Math.min(S.t,20);S.told=1});
+    chips(500,'Wake me, minutes',[['Off',0],['20',20],['40',40],['90',90]],this.nap.min,v=>this.setNap(v));
+    [['Fire','fire'],['Storm','storm'],['Cabin','house'],['Balto','dog']].forEach(([l,k],i)=>chips(596+i*80,l,[['Off',0],['Low',.45],['Mid',1],['High',1.7]],vol[k],v=>{vol[k]=v;try{localStorage['vol_'+k]=v}catch{}}));
+    R.push({x:360,y:888,w:280,h:70,t:'Close',f:()=>this.showBook(false)});return R}
   drawBook(){const x=this.bc.getContext('2d'),r=rng(5);x.clearRect(0,0,1000,1000);x.fillStyle='#d9c49a';x.beginPath();x.roundRect(8,8,984,984,26);x.fill();for(let i=0;i<500;i++){x.fillStyle=`rgba(${r()<.5?'90,60,25':'255,240,205'},${.03+r()*.05})`;x.fillRect(r()*980+8,r()*980+8,20+r()*160,1+r()*3)}x.strokeStyle='#6b4a28';x.lineWidth=5;x.beginPath();x.roundRect(26,26,948,948,16);x.stroke();
-    x.fillStyle='#3a2411';x.textBaseline='middle';x.textAlign='center';x.font='600 74px Georgia,serif';x.fillText('Bedtime',500,100);for(const q of this.rows()){if(q.label){x.textAlign='left';x.fillStyle='#3a2411';x.font='500 44px Georgia,serif';x.fillText(q.label,74,q.y-6);continue}const hot=this.hot===q.t+q.y;x.fillStyle=q.on?'#5a3717':hot?'#c39a5c':q.big?'#c9ad78':'#cdb486';x.beginPath();x.roundRect(q.x,q.y,q.w,q.h,14);x.fill();x.strokeStyle='#6b4a28';x.lineWidth=hot?5:2;x.stroke();x.fillStyle=q.on?'#ffe9c4':'#3a2411';x.textAlign='center';x.font=(q.big?'500 46px':'500 34px')+' Georgia,serif';x.fillText(q.t,q.x+q.w/2,q.y+q.h/2+2)}this.bt.needsUpdate=true}
+    x.fillStyle='#3a2411';x.textBaseline='middle';x.textAlign='center';x.font='600 74px Georgia,serif';x.fillText('Bedtime',500,90);for(const q of this.rows()){if(q.label){x.textAlign='left';x.fillStyle='#3a2411';x.font='500 44px Georgia,serif';x.fillText(q.label,74,q.y-6);continue}const hot=this.hot===q.t+q.y;x.fillStyle=q.on?'#5a3717':hot?'#c39a5c':q.big?'#c9ad78':'#cdb486';x.beginPath();x.roundRect(q.x,q.y,q.w,q.h,14);x.fill();x.strokeStyle='#6b4a28';x.lineWidth=hot?5:2;x.stroke();x.fillStyle=q.on?'#ffe9c4':'#3a2411';x.textAlign='center';x.font=(q.big?'500 46px':'500 34px')+' Georgia,serif';x.fillText(q.t,q.x+q.w/2,q.y+q.h/2+2)}this.bt.needsUpdate=true}
   showBook(on){const x=this.x;this.page.visible=on;if(!on)return;const f=x.fwd.clone();if(x.resting!=='bed'){f.y=clamp(f.y,-.75,.15)}f.normalize();this.page.position.copy(x.head).addScaledVector(f,.85);this.page.up.copy(x.resting==='bed'?x.upv:Y);this.page.lookAt(x.head);this.page.updateMatrixWorld();this.drawBook()}
   hitBook(ray){if(!this.page.visible)return null;const inv=this.page.matrixWorld.clone().invert(),o=ray.origin.clone().applyMatrix4(inv),d=ray.direction.clone().transformDirection(inv);const k=-o.z/d.z;let q=null,p=null;if(k>0){const X=o.x+d.x*k,Y_=o.y+d.y*k;if(Math.abs(X)<.33&&Math.abs(Y_)<.33){p=V(X,Y_,0).applyMatrix4(this.page.matrixWorld);const u=(X/.66+.5)*1000,v=(.5-Y_/.66)*1000;q=this.rows().find(r=>r.f&&u>r.x&&u<r.x+r.w&&v>r.y&&v<r.y+r.h)}}
     const key=q?q.t+q.y:null;if(key!==this.hot){this.hot=key;this.drawBook()}return{kind:'use',thing:{id:'page',act:()=>{if(q){this.x.snd.tap(this.page.position);q.f();if(this.page.visible)this.drawBook()}else if(!p)this.showBook(false)}},p:p||ray.origin.clone().addScaledVector(ray.direction,1.2)}}
@@ -126,5 +132,5 @@ export class Life{
     const uk=this.sK.material.uniforms,um=this.sM.material.uniforms;if(this.wisp>0){this.wisp-=dt;uk.uFrom.value.set(LAMP.x,LAMP.y+.13,LAMP.z);uk.uAmt.value=clamp(this.wisp/4)*1.3}else{uk.uFrom.value.copy(TIP).applyQuaternion(this.kettle.quaternion).add(this.kettle.position);uk.uAmt.value=this.boil<0?0:smooth(.35,1,this.boil)*(this.drunk||this.level?.35:1)}this.sK.visible=uk.uAmt.value>.01;
     um.uFrom.value.copy(this.mug.position).add(V(0,.075,0));um.uAmt.value=this.level>.1?.8:0;this.sM.visible=um.uAmt.value>0;
     const L=this.level,w=.0345+.001*L;this.drink.visible=L>.02;this.drink.scale.setScalar(w);this.drink.position.copy(V(0,.016+.058*L,0).applyQuaternion(this.mug.quaternion).add(this.mug.position));this.drink.quaternion.identity();
-    this.runRitual(dt);this.runSleep(dt);this.runWords(dt)}
+    this.runRitual(dt);this.runSleep(dt);this.runNap(dt);x.snd.house(dt);this.runWords(dt)}
 }
