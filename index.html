@@ -20,8 +20,8 @@ button{font:inherit;font-size:19px;min-height:54px;padding:10px 26px;border-radi
 <div id="keys">Drag to look. W A S D to walk. L for the lantern. B for the bedtime journal. R to lie down. Click a thing to use it, or the ground to go there.</div>
 <script>
 // A page left open, or kept by the browser, swaps itself for the newest release.
-const RELEASE='88fe23cba586';
+const RELEASE='903bd0788d58';
 async function newest(){if(RELEASE==='dev'||document.body.classList.contains('in'))return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^[0-9a-f]{12}$/.test(v)&&v!==RELEASE&&sessionStorage.tried!==v&&!document.body.classList.contains('in')){sessionStorage.tried=v;location.replace(location.pathname+'?v='+v)}}catch{}}
 newest();addEventListener('pageshow',newest);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newest()});
 </script>
-<script type="module" src="r-88fe23cba586/main.js"></script></body></html>
+<script type="module" src="r-903bd0788d58/main.js"></script></body></html>
