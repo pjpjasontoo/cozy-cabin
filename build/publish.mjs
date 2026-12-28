@@ -6,4 +6,6 @@ fs.rmSync('out',{recursive:true,force:true});for(const f of files)if(f!=='index.
 const html=fs.readFileSync('site/index.html','utf8').replace("RELEASE='dev'",`RELEASE='${v}'`).replace('src="main.js"',`src="r-${v}/main.js"`);
 if(!html.includes(`RELEASE='${v}'`)||!html.includes(`r-${v}/main.js`))throw Error('index.html changed shape');
 fs.mkdirSync('out/radio/originals',{recursive:true});for(const f of['stations.json','RIGHTS.md',...fs.readdirSync('radio/originals').map(f=>'originals/'+f)])fs.copyFileSync('radio/'+f,'out/radio/'+f); // the music keeps one address, so releases don't each carry a copy
+fs.mkdirSync('out/voice/originals',{recursive:true});for(const f of['chapters.json','RIGHTS.md',...fs.readdirSync('voice/originals').map(f=>'originals/'+f)])fs.copyFileSync('voice/'+f,'out/voice/'+f);
+fs.mkdirSync('out/sounds',{recursive:true});fs.copyFileSync('sounds/RIGHTS.md','out/sounds/RIGHTS.md');
 fs.writeFileSync('out/index.html',html);fs.writeFileSync('out/version.txt',v);fs.writeFileSync('out/.nojekyll','');console.log(v);

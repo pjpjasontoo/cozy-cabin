@@ -21,11 +21,11 @@ export class Wardrobe{
   hurry(){this.rate=6}
   puff(){if(this.snow.value<.25)return;const u=this.flurry.material.uniforms,p=this.hat.position;u.uT0.value=u.uTime.value-.3;u.uAt.value.set(p.x,p.y-.55,p.z,0)}
   handGeo(bare,coat){return this.geo[bare?(coat?'armCoat':'armOff'):'armOn']}
-  update(dt,{head,floor,heading,isIn,show}){
+  update(dt,{head,floor,heading,isIn,show,stoop=0}){head=stoop?head.clone().setY(head.y+stoop):head;
     if(this.dir){const was=this.t,n=this.t=clamp(this.t+dt*this.dir*this.rate,0,END);for(const [c,f] of this.cues)if(this.rate<5&&(was<c&&n>=c||was>c&&n<=c))f();if(n<=0||n>=END){this.dir=0}}
     const t=this.t,b=this.body,s=clamp((head.y-floor)/1.65,.55,1.15);
     const want=this.busy?Math.PI:heading+Math.PI;let q=want-this.yaw;q=((q+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;this.yaw+=q*Math.min(1,dt*(this.busy?9:5));
-    b.visible=show;b.rotation.y=this.yaw;b.scale.setScalar(s);b.position.set(head.x+Math.sin(this.yaw)*.07,floor,head.z+Math.cos(this.yaw)*.07);
+    b.visible=show;b.rotation.y=this.yaw;b.scale.setScalar(s);b.position.set(head.x+Math.sin(this.yaw)*.07,floor-stoop,head.z+Math.cos(this.yaw)*.07);
     const u=this.snow;u.value=clamp(u.value+(isIn?-dt/(t>0?110:150):dt/40));
     const loc=(x,y,z)=>V(x,y,z).multiplyScalar(s).applyQuaternion(b.quaternion).add(b.position),bq=b.quaternion;
     // ---- boots: the knee comes up, the boot is pulled off, carried over and dropped on its board

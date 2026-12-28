@@ -1,0 +1,6 @@
+// Measures the read-aloud recordings: length, loudness, and the pauses near the start and end of each. node build/voice.mjs (needs node serve.mjs running)
+import fs from 'node:fs';import {chromium} from 'playwright-core';
+const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}),p=await b.newPage();await p.goto('http://localhost:8137/layout.js');
+for(const f of fs.readdirSync('voice/originals')){const r=await p.evaluate(async f=>{const a=await(await fetch('/voice/originals/'+f)).arrayBuffer(),c=new OfflineAudioContext(1,1,16000),d=(await c.decodeAudioData(a)).getChannelData(0),w=800,e=[];for(let i=0;i+w<d.length;i+=w){let s=0;for(let k=0;k<w;k++)s+=d[i+k]**2;e.push(Math.sqrt(s/w))}
+  const loud=[...e].sort((a,b)=>a-b),hi=loud[e.length*.8|0],lo=loud[e.length*.05|0],cut=Math.max(lo*3,hi*.06),g=[];let q=-1;for(let i=0;i<=e.length;i++){if(i<e.length&&e[i]<cut){if(q<0)q=i}else if(q>=0){if((i-q)*.05>.9)g.push([+(q*.05).toFixed(1),+((i-q)*.05).toFixed(1)]);q=-1}}
+  const T=d.length/16000;let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));return{secs:+T.toFixed(1),speech:+hi.toFixed(3),floor:+lo.toFixed(5),peak:+pk.toFixed(2),start:g.filter(v=>v[0]<70),end:g.filter(v=>v[0]>T-45)}},f);console.log(f,JSON.stringify(r))}await b.close();
