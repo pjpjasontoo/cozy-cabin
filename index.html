@@ -14,14 +14,14 @@ button{font:inherit;font-size:19px;min-height:54px;padding:10px 26px;border-radi
 #keys{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:15px;color:#f6ead6b8;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.in #keys{opacity:1;animation:out 1.5s 14s forwards}@keyframes out{to{opacity:0}}
 [hidden]{display:none!important}
 </style></head><body><canvas id="view" aria-label="The cabin in the snow"></canvas>
-<main><h1>Come in from the cold</h1><p>An old hunting cabin, a full moon and falling snow. The fire is lit, and your husky will follow you in.</p>
+<main><h1>Come in from the cold</h1><p>An old trapper’s cabin on a dark, snowy night. The fire is lit, and Balto, your husky, will follow you in.</p>
 <div id="load"><p style="margin-bottom:8px">Lighting the fire…</p><div id="track"><div id="bar"></div></div></div>
 <div id="go" hidden><button id="vr">Enter in VR</button><button id="flat">Look around here</button></div><p id="note" role="status"></p></main>
 <div id="keys">Drag to look. W A S D to walk. L for the lantern. R to lie down. Click a thing to use it, or the ground to go there.</div>
 <script>
 // A page left open, or kept by the browser, swaps itself for the newest release.
-const RELEASE='61a599a266f9';
+const RELEASE='80cf2aa255ba';
 async function newest(){if(RELEASE==='dev'||document.body.classList.contains('in'))return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^[0-9a-f]{12}$/.test(v)&&v!==RELEASE&&sessionStorage.tried!==v&&!document.body.classList.contains('in')){sessionStorage.tried=v;location.replace(location.pathname+'?v='+v)}}catch{}}
 newest();addEventListener('pageshow',newest);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newest()});
 </script>
-<script type="module" src="r-61a599a266f9/main.js"></script></body></html>
+<script type="module" src="r-80cf2aa255ba/main.js"></script></body></html>
