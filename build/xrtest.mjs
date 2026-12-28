@@ -9,15 +9,14 @@ await st('start');await p.screenshot({path:'shots/x1.png'});
 // walk with the left stick toward the porch, steering by head yaw
 const face=(x,z)=>p.evaluate(([x,z])=>{const h=cabin.state.head,r=cabin.rig.rotation.y,a=Math.atan2(-(x-h[0]),-(z-h[2]))-r;dev.quaternion.set(0,Math.sin(a/2),0,Math.cos(a/2))},[x,z]);
 const go=async(x,z)=>{for(let i=0;i<60;i++){await face(x,z);await p.evaluate(()=>dev.controllers.left.updateAxes('thumbstick',0,-1));await w(200);const h=await p.evaluate(()=>cabin.state.head);if(Math.hypot(h[0]-x,h[2]-z)<.3)break}await p.evaluate(()=>dev.controllers.left.updateAxes('thumbstick',0,0))};
-await go(-1.5,7);await go(0,5);await go(0,2.9);await p.screenshot({path:'shots/x2.png'});await go(0,.9);await st('inside');
-const press=async(c,id)=>{await p.evaluate(([c,id])=>dev.controllers[c].updateButtonValue(id,1),[c,id]);await w(150);await p.evaluate(([c,id])=>dev.controllers[c].updateButtonValue(id,0),[c,id]);await w(900)};
-await press('right','a-button');await st('A pressed');await w(9000);await face(.1,-2);await w(500);await p.screenshot({path:'shots/x3.png'});
-// point at the lamp and pull the trigger
-await p.evaluate(()=>{const c=dev.controllers.right,h=cabin.state.head,r=cabin.rig;const o=new (h.constructor)();c.position.set(dev.position.x+.2,1.2,dev.position.z);});await w(200);
-await p.evaluate(()=>{const c=dev.controllers.right,V=cabin.V,o=cabin.V(c.position.x,c.position.y,c.position.z);cabin.rig.updateMatrixWorld();const wpos=o.clone().applyMatrix4(cabin.rig.matrixWorld);const d=V(-.86,.93,1.92).sub(wpos).normalize();const inv=cabin.rig.quaternion.clone().invert();d.applyQuaternion(inv);const q=cabin.rig.quaternion.clone().setFromUnitVectors(V(0,0,-1),d);c.quaternion.set(q.x,q.y,q.z,q.w)});await w(200);
-await press('right','trigger');await st('trigger at lamp');
-await press('right','b-button');await w(900);await st('resting');await p.screenshot({path:'shots/x4.png'});
-await p.evaluate(()=>{dev.position.set(0,.45,0)});await w(3200);await st('really lying down');
-await press('right','b-button');await w(800);await st('up');await p.evaluate(()=>dev.position.set(0,1.65,0));await w(16000);await st('later');
-await p.evaluate(()=>dev.controllers.right.updateAxes('thumbstick',1,0));await w(200);await p.evaluate(()=>dev.controllers.right.updateAxes('thumbstick',0,0));await st('turned');
+
+const press=async(c,id,after=900)=>{await p.evaluate(([c,id])=>dev.controllers[c].updateButtonValue(id,1),[c,id]);await w(150);await p.evaluate(([c,id])=>dev.controllers[c].updateButtonValue(id,0),[c,id]);await w(after)};
+const aim=async(x,y,z)=>{await face(x,z);await w(150);await p.evaluate(([x,y,z])=>{const c=dev.controllers.right,V=cabin.V,r=cabin.rig;r.updateMatrixWorld();const o=V(.22,1.15,-.25).applyQuaternion(dev.quaternion.w!==undefined?new r.quaternion.constructor(dev.quaternion.x,dev.quaternion.y,dev.quaternion.z,dev.quaternion.w):r.quaternion);o.x+=dev.position.x;o.z+=dev.position.z;c.position.set(o.x,o.y,o.z);const wp=o.clone().applyMatrix4(r.matrixWorld),d=V(x,y,z).sub(wp).normalize().applyQuaternion(r.quaternion.clone().invert());const q=new r.quaternion.constructor().setFromUnitVectors(V(0,0,-1),d);c.quaternion.set(q.x,q.y,q.z,q.w);const l=dev.controllers.left,hq=new r.quaternion.constructor(dev.quaternion.x,dev.quaternion.y,dev.quaternion.z,dev.quaternion.w),lo=V(-.2,-.5,-.38).applyQuaternion(hq);l.position.set(dev.position.x+lo.x,dev.position.y+lo.y,dev.position.z+lo.z);l.quaternion.set(hq.x,hq.y,hq.z,hq.w)},[x,y,z]);await w(250)};
+const pic=n=>p.screenshot({path:`shots/${n}.png`});
+await go(3,7.4);await go(.2,5.6);await go(0,3.3);await w(1500);await st('at the door, should be shut');await aim(0,1.1,2.4);await pic('y1');await press('right','trigger',1600);await st('opened');
+await go(-.1,.75);await st('inside');await face(.0,2.4);let shook=false;for(let i=0;i<60;i++){const s=await p.evaluate(()=>[cabin.dog.state,cabin.dog.t]);if(s[0]==='shake'&&s[1]>1.0){await pic('y2');shook=true;break}await w(100)}console.log('shake seen',shook);await w(3500);await st('door should have shut itself');
+await aim(-.8,1.3,2.2);await pic('y3');await press('right','trigger',2600);await pic('y4');await st('undressed');
+await go(0,1.35);await w(1500);await st('near the shut door, should stay shut');await go(-.5,.3);
+await aim(-1.42,.15,-1.75);await pic('y5');await press('right','trigger',1300);await pic('y6');await st('log thrown');await w(6000);for(let i=0;i<2;i++){await aim(-1.42,.12,-1.75);await press('right','trigger',2500)}await face(-.15,-2);await w(9000);await pic('y7');await st('three logs');
+await aim(.97,.7,.42);await press('right','trigger');await st('lantern out');await press('right','b-button',1500);await face(-.6,-1.4);await w(300);await pic('y8');await st('in bed');await press('right','b-button',1500);await st('up');
 await b.close();

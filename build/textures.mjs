@@ -5,9 +5,10 @@ const hash=(x,y,s)=>{let h=Math.imul(x+s*131,374761393)+Math.imul(y+s*17,6682652
 const pn=(x,y,px,py,s)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>hash(mod(a,px),mod(b,py),s);const a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return(a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1};
 const fb=(u,v,fx,fy,o,s)=>{let a=.5,r=0;for(let i=0;i<o;i++){r+=a*pn(u*fx,v*fy,fx,fy,s+i);fx*=2;fy*=2;a*=.5}return r};
 const st=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const kr=rng(61),KN=Array.from({length:6},()=>[kr(),kr(),.018+kr()*.022]);
 const F=[
- (u,v)=>{const w=v*9+fb(u,v,2,3,3,1)*1.6;const ring=Math.abs(((w%1)+1)%1-.5)*2;const g=fb(u,v,3,70,3,9),p=st(.35,.7,fb(u,v,8,110,2,20));return[ring*.25+g*.6-p*.6,.5+.10*(ring-.5)+.2*g-.13*p]},
- (u,v)=>{const g=fb(u,v,3,16,4,31),c=st(.3,.5,fb(u,v,2,14,2,40)),k=st(.42,.6,fb(u,v,3,3,2,47));return[g*.9-c*1.2-k*.4,.52+.24*g-.2*c-.16*k]},
+ (u,v)=>{let w=v*9+fb(u,v,2,3,3,1)*1.9,kn=0;for(const [a,b,r] of KN){let du=Math.abs(u-a),dv=Math.abs(v-b);du=Math.min(du,1-du);dv=Math.min(dv,1-dv);const d=Math.hypot(du*.55,dv)/r;w+=2.2*Math.exp(-d*d*.5)*(v>b?1:-1);kn=Math.max(kn,st(1.0,.55,d))}const ring=Math.abs(((w%1)+1)%1-.5)*2,g=fb(u,v,3,70,3,9),cr=st(.30,.52,fb(u,v,2,26,3,20)),wh=pn(u*90,v*90,90,90,29)>.86?1:0,sc=st(.36,.5,fb(u,v,14,3,3,33));return[ring*.35+g*.9-cr*1.5-kn*.4-wh*.8-sc*.4,.50+.13*(ring-.5)+.26*g-.30*cr-.17*kn-.18*wh+.07*sc]},
+ (u,v)=>{const g=fb(u,v,3,16,4,31),c=st(.20,.40,fb(u,v,2,9,3,40)),k=st(.36,.56,fb(u,v,4,3,2,47)),ax=fb(u,v,9,2,3,52);return[g*1.2-c*2.4-k*.7+ax*.5,.55+.27*g-.33*c-.2*k+.10*ax]},
  (u,v)=>{const g=fb(u,v,5,5,6,60),p=st(.3,.6,fb(u,v,24,24,2,70));return[g*1.7-p*.5,.5+.3*g-.1*p]},
  (u,v)=>{const g=fb(u,v,5,5,3,80),f=fb(u,v,90,90,2,85);const sp=pn(u*256,v*256,256,256,89)>.93?.4:0;return[g*.9+f*.35,.5+.05*g+.05*f+sp*.3]},
  (u,v)=>{const nx=14,ny=18,X=u*nx,Y=v*ny,fx=X-Math.floor(X)-.5,s=Math.abs(fx)*2,y=((Y+s*.55)%1+1)%1-.5;const loop=Math.sqrt(Math.max(0,1-(y*2)**2))*Math.sqrt(Math.max(0,1-(Math.abs(s-.5)*2)**2.4));const f=fb(u,v,60,90,2,95);return[loop*3.2+f*.4,.24+.36*loop+.09*f]},

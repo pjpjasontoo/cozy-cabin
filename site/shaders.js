@@ -2,11 +2,11 @@ import * as T from './lib/three.module.js';
 import {FIRE,LAMP,MOON,MOONL} from './layout.js';
 const v3=(a)=>`vec3(${a.map(x=>x.toFixed(4)).join(',')})`;
 // one set of dials shared by everything in the scene
-export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uCube:{value:null},uPx:{value:800}};
+export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCube:{value:null},uPx:{value:800}};
 export const COMMON=/*glsl*/`
 precision highp float;precision highp sampler2DArray;
 uniform float uTime,uFire,uLamp,uExpo;uniform vec3 uHead;
-const vec3 FIREC=vec3(1.0,.42,.13)*2.5;const vec3 LAMPC=vec3(1.0,.63,.31)*2.1;const vec3 MOONC=vec3(.33,.46,.86)*.40;const vec3 MOONDIR=${v3(MOONL)};const vec3 MOONAT=${v3(MOON)};
+const vec3 FIREC=vec3(1.0,.42,.13)*2.5;const vec3 LAMPC=vec3(1.0,.60,.27)*2.7;const vec3 MOONC=vec3(.33,.46,.86)*.40;const vec3 MOONDIR=${v3(MOONL)};const vec3 MOONAT=${v3(MOON)};
 const vec3 FIREP=${v3([FIRE.x,FIRE.y+.06,FIRE.z+.12])};const vec3 LAMPP=${v3([LAMP.x,LAMP.y,LAMP.z])};
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -29,14 +29,14 @@ fragmentShader:COMMON+BUMP+/*glsl*/`varying vec3 vP,vN,vC;varying vec2 vU;varyin
 void main(){float m=floor(vM+.5);vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float layer=m<7.5?m:7.;vec3 t=texture(uTex,vec3(vU,layer)).rgb;
  float dist=length(cameraPosition-vP);float bk=m==0.?.5:m==1.?.9:m==2.?1.1:m==3.?.55:m==4.?1.2:m==6.?1.:m==5.?.55:.25;vec3 Nb=bump(N,vP,vU,t.gb*2.-1.,bk*smoothstep(14.,2.,dist));
  vec3 alb=vC*(t.r*2.);vec3 Lf=normalize(FIREP-vP),Ll=normalize(LAMPP-vP);vec3 dN=Nb-N;
- float f=max(vB.x*(1.+1.5*dot(dN,Lf)),0.)*uFire,l=max(vB.y*(1.+1.3*dot(dN,Ll)),0.)*uLamp,k=max(vB.z*(1.+1.6*dot(dN,MOONDIR)),0.);
+ float in_=step(max(abs(vP.x)-2.72,abs(vP.z)-2.40),0.)*step(vP.y,4.50-.78*abs(vP.x));float f=(max(vB.x*(1.+1.5*dot(dN,Lf)),0.)+.045*vB.w*in_)*uFire,l=max(vB.y*(1.+1.3*dot(dN,Ll)),0.)*uLamp,k=max(vB.z*(1.+1.6*dot(dN,MOONDIR)),0.);
  float ao=mix(1.,vB.w,.35);vec3 col=alb*(FIREC*f+LAMPC*l+MOONC*k)*ao;
  // sheen: varnished wood, metal, glazed things catch the light
  float g=m==0.?.16:m==10.?1.4:m==7.?.35:m==1.?.05:m==2.?.05:m==3.?.05:.0;float sp=m==10.?60.:m==0.?26.:34.;
  if(g>0.){vec3 H=normalize(Lf+V);float a=pow(max(dot(Nb,H),0.),sp);H=normalize(Ll+V);float b=pow(max(dot(Nb,H),0.),sp);H=normalize(MOONDIR+V);float c=pow(max(dot(Nb,H),0.),sp);vec3 tint=m==10.?mix(vec3(1.),vC*2.,.6):vec3(1.);col+=g*tint*(FIREC*f*a*1.3+LAMPC*l*b*1.6+MOONC*k*c*2.);
   float fr=pow(1.-max(dot(N,V),0.),4.);col+=fr*g*.35*tint*(FIREC*f+LAMPC*l)*.6;}
  if(m==3.){float s=h13(floor(vP*210.));float gl=step(.9965,s)*smoothstep(7.,1.5,dist)*max(0.,sin(s*9000.+dot(V,vec3(41.,37.,53.))*3.));col+=(MOONC*k+FIREC*f+LAMPC*l)*gl*5.;col+=vec3(.006,.012,.03)*min(k,1.);}
- if(m==8.){float up=vU.y;float bulb=exp(-pow((vP.y-LAMPP.y+.02)*6.5,2.));col+=vec3(1.,.60,.25)*uLamp*(.62+.75*bulb)*(.86+.28*t.r);}
+ if(m==8.){float up=vU.y;vec2 fl=vec2(dot(vP-LAMPP,normalize(cross(vec3(0.,1.,0.),V))),vP.y-LAMPP.y+.055);float wk=exp(-pow(fl.x*62.,2.)-pow((fl.y-.012)*(fl.y<.012?60.:24.),2.));col*=.35;col+=(vec3(1.,.50,.16)*.42+vec3(1.4,1.0,.5)*wk*1.6+vec3(1.,.55,.2)*exp(-length(fl)*20.)*.5)*uLamp*(.94+.06*sin(uTime*9.+sin(uTime*5.)*2.));}
  if(m==9.){float n=fbm(vU*vec2(9.,7.)+vec2(uTime*.05,0.)),q=fbm(vU*vec2(24.,19.)-uTime*.11);float heat=smoothstep(.42,.75,n*.6+q*.5)*(.55+.45*sin(uTime*.9+n*19.)*sin(uTime*.37+q*11.));heat*=smoothstep(.62,.18,vP.y);col+=vec3(1.5,.30,.045)*heat*heat*2.0*uFire+vec3(.3,.03,.0)*heat*uFire;}
  col=haze(col,max(dist-9.,0.)*step(2.7,max(abs(vP.x),abs(vP.z))));${end()}}`});
 // light for things that move: worked out from where they are
@@ -88,8 +88,8 @@ void main(){vec3 V=normalize(vP-cameraPosition);float side=dot(V,uIn);vec2 e=min
  else{col=vec3(1.,.62,.3)*(uLamp*.10+uFire*.02)+MOONC*frost*.5;a=.10+frost*.5;}
  ${end('a')}}`});
 export const flame=()=>mk({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:/*glsl*/`
-attribute vec4 f;attribute vec3 o;uniform vec3 uHead;uniform float uTime,uFire;varying vec2 vU;varying float vS;
-void main(){vec3 c=o;vec2 d=normalize(uHead.xz-c.xz);vec2 r=vec2(d.y,-d.x);float h=f.y*(.80+.25*uFire);vec3 w=c+vec3(r.x,0.,r.y)*position.x*f.x+vec3(0.,(position.y+.5)*h,0.);vU=vec2(position.x+.5,position.y+.5);vS=f.z;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+attribute vec4 f;attribute vec3 o;uniform vec3 uHead;uniform float uTime,uFire,uSize;varying vec2 vU;varying float vS;
+void main(){vec3 c=o;float grow=f.w>.5?clamp((uSize-1.04)*3.2,0.,1.):1.;vec2 d=normalize(uHead.xz-c.xz);vec2 r=vec2(d.y,-d.x);float h=f.y*(.80+.18*uFire)*mix(1.,uSize,.75)*grow;vec3 w=c+vec3(r.x,0.,r.y)*position.x*f.x*mix(1.,uSize,.35)*grow+vec3(0.,(position.y+.5)*h,0.);vU=vec2(position.x+.5,position.y+.5);vS=f.z;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
 fragmentShader:COMMON+/*glsl*/`varying vec2 vU;varying float vS;
 void main(){vec2 u=vU;float t=uTime*(1.15+.25*fract(vS*3.7));vec2 q=vec2((u.x-.5)*2.,u.y);float n=fbm(vec2(q.x*1.7+vS*13.,u.y*2.1-t*1.25));float n2=fbm(vec2(q.x*4.2-vS*7.,u.y*3.6-t*2.3));q.x+=(n-.47)*1.5*u.y+(n2-.47)*.55*u.y;
  float w=mix(.62,.05,pow(u.y,.8))*(.75+.5*n);float body=smoothstep(w,w*.12,abs(q.x));float top=smoothstep(1.,.35,u.y+(n2-.5)*.75);float base=smoothstep(0.,.10,u.y);float I=body*top*base;I*=.55+.75*n2;
@@ -111,16 +111,16 @@ const SK=/*glsl*/`
 #include <common>
 #include <skinning_pars_vertex>
 `;
-export const fur=()=>mk({alphaToCoverage:true,uniforms:{uBreath:{value:0},uGround:{value:0}},vertexShader:SK+/*glsl*/`
+export const fur=()=>mk({alphaToCoverage:true,uniforms:{uBreath:{value:0},uGround:{value:0},uSnow:{value:1}},vertexShader:SK+/*glsl*/`
 attribute vec4 coat;attribute float shell;uniform float uBreath,uGround;varying vec3 vP,vN,vC,vR;varying float vH,vL;
 void main(){float len=coat.a*.024;vec3 transformed=position,objectNormal=normal;float ribs=smoothstep(.25,.0,abs(position.z-.04))*smoothstep(.36,.46,position.y);transformed+=normal*uBreath*ribs*.012;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
  vec4 w=modelMatrix*vec4(transformed,1.);vec3 N=normalize(mat3(modelMatrix)*objectNormal);vec3 back=mat3(modelMatrix)*(skinMatrix*vec4(0.,-.25,-1.,0.)).xyz;back-=N*dot(back,N);float h=shell;w.xyz+=N*len*h*(1.-.28*h)+back*len*h*h*.75;w.y=max(w.y,uGround+.004+.004*h);vP=w.xyz;vN=N;vC=coat.rgb;vR=position;vH=h;vL=coat.a;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:COMMON+MOVING+/*glsl*/`uniform float uGround;varying vec3 vP,vN,vC,vR;varying float vH,vL;
+fragmentShader:COMMON+MOVING+/*glsl*/`uniform float uGround,uSnow;varying vec3 vP,vN,vC,vR;varying float vH,vL;
 void main(){float a=1.;float n=1.;if(vH>0.){if(vL<.03)discard;vec3 g=vR*vec3(400.,400.,150.);float c=h13(floor(g)),c2=h13(floor(g*.42+7.));n=c*.75+c2*.25;vec3 fr=fract(g)-.5;float th=n*1.2-vH-dot(fr.xy,fr.xy)*.9*vH;a=smoothstep(-.02,.16,th);if(a<.05)discard;}
- vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vP);float clump=.70+.34*vn(vR.zy*vec2(24.,58.)+vR.x*40.)+.30*vn(vec2(vR.z*70.+vR.x*30.,(vR.y+vR.x)*260.));vec3 alb=vC*clump*mix(.52,1.10,vH+(vL<.3?.45*(1.-vH):0.));vec3 L=moving(vP,N,.35);float rim=pow(1.-max(dot(N,V),0.),2.5);vec3 col=alb*L*(1.+rim*.7)+L*rim*.02*vH;
+ vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vP);float clump=.70+.34*vn(vR.zy*vec2(24.,58.)+vR.x*40.)+.30*vn(vec2(vR.z*70.+vR.x*30.,(vR.y+vR.x)*260.));vec3 alb=vC*clump*mix(.52,1.10,vH+(vL<.3?.45*(1.-vH):0.));if(uSnow>.01){float s=vn(vR.zy*31.+vR.x*47.)*.55+vn(vR.zx*74.+vR.y*50.)*.45;float up=N.y*.42+smoothstep(.42,.60,vR.y)*.30+.1;float k=smoothstep(1.02-uSnow*.62,1.14-uSnow*.62,s+up*.75)*smoothstep(.1,.45,vH+(vL<.3?.4:0.));alb=mix(alb,vec3(.86,.89,.95)*(.85+.3*s),k*.96);}vec3 L=moving(vP,N,.35);float rim=pow(1.-max(dot(N,V),0.),2.5);vec3 col=alb*L*(1.+rim*.7)+L*rim*.02*vH;
  col*=mix(.45,1.,smoothstep(.0,.16,vP.y-uGround));${end('a')}}`});
 export const eye=()=>mk({uniforms:{uOpen:{value:1}},vertexShader:SK+/*glsl*/`varying vec3 vP,vN,vL;attribute vec3 loc;attribute float kind;varying float vK;void main(){vec3 transformed=position,objectNormal=normal;
 #include <skinbase_vertex>
@@ -130,7 +130,20 @@ vec4 w=modelMatrix*vec4(transformed,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*
 fragmentShader:COMMON+MOVING+/*glsl*/`uniform float uOpen;varying vec3 vP,vN,vL;varying float vK;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP),L=moving(vP,N,.3);vec3 l=normalize(vL);vec3 col;
  if(vK<.5){float lid=mix(-.5,.46,uOpen);if(l.y>lid||l.y<-.62)col=mix(vec3(.012),vec3(.21,.205,.20),smoothstep(.0,.22,abs(l.y-lid)))*L;else{float r=length(l.xy-vec2(0.,.03));vec3 iris=mix(vec3(.25,.52,.80),vec3(.55,.78,.95),smoothstep(.2,.55,r));vec3 c=mix(vec3(.004),iris,smoothstep(.24,.29,r));c=mix(c,vec3(.02),smoothstep(.52,.60,r));col=c*L*1.25;vec3 H=normalize(normalize(FIREP-vP)+V);col+=L*pow(max(dot(N,H),0.),90.)*2.5;H=normalize(normalize(LAMPP-vP)+V);col+=L*pow(max(dot(N,H),0.),90.)*1.5;}}
  else{vec3 H=normalize(normalize(FIREP-vP)+V);col=vec3(.012)*L+L*pow(max(dot(N,H),0.),14.)*.08;}${end()}}`});
-export const mitt=()=>mk({vertexShader:`varying vec3 vP,vN,vO;void main(){vO=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`varying vec3 vP,vN,vO;void main(){float cuff=smoothstep(.062,.066,vO.z);vec2 uv=vec2(atan(vO.x,vO.y)*.32+3.,vO.z*3.4);vec3 t=texture(uTex,vec3(uv,4.)).rgb;vec3 N=bump(normalize(vN),vP,uv,t.gb*2.-1.,1.1);float st=step(.5,fract(vO.z*24.));vec3 a=mix(vec3(.30,.045,.035),mix(vec3(.60,.52,.40),vec3(.30,.045,.035),st*.0),cuff);vec3 col=a*t.r*2.3*moving(vP,N,.3);${end()}}`,side:T.DoubleSide});
+// clothes, hands and anything else you carry
+export const gear=()=>mk({uniforms:{uSnow:{value:1}},vertexShader:`attribute vec4 coat;varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){vO=position;vNo=normal;vC=coat;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`uniform float uSnow;varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){float k=floor(vC.a+.5);vec3 a=abs(vNo);vec2 uv=a.x>a.z&&a.x>a.y?vO.zy:a.y>a.z?vO.xz:vO.xy;float sc=k<4.5?3.2:k<5.5?2.4:3.;vec3 t=texture(uTex,vec3(uv*sc,min(k,7.))).rgb;vec3 N0=normalize(vN);vec3 N=bump(N0,vP,uv*sc,t.gb*2.-1.,k>7.5?.12:.9);
+ vec3 alb=vC.rgb*(k>7.5?.9+.2*t.r:t.r*2.1);float n=vn(vO.xy*17.+vO.z*15.)*.45+vn(vO.xy*61.+vO.z*47.)*.3+vn(vO.zy*170.+vO.x*140.)*.25;float s=smoothstep(1.02-uSnow*.42,1.40-uSnow*.46,n+max(N0.y,0.)*.62+.06)*smoothstep(0.,.08,uSnow);alb=mix(alb,vec3(.62,.65,.71),s*.93);
+ vec3 L=moving(vP,N,k>7.5?.45:.3);vec3 col=alb*L;if(k>7.5){float fr=pow(1.-max(dot(N,normalize(cameraPosition-vP)),0.),2.);col+=alb*vec3(1.,.35,.2)*L*fr*.35;}if(k>6.5&&k<7.5){vec3 H=normalize(normalize(FIREP-vP)+normalize(cameraPosition-vP));col+=L*pow(max(dot(N,H),0.),18.)*.12;}${end()}}`,side:T.DoubleSide});
+// firewood, from fresh to glowing
+export const wood=()=>mk({uniforms:{uBurn:{value:0}},vertexShader:`varying vec3 vP,vN,vO;varying vec2 vU;varying float vCap;void main(){vO=position;vU=uv;vCap=step(.8,abs(normal.x));vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`uniform float uBurn;varying vec3 vP,vN,vO;varying vec2 vU;varying float vCap;void main(){float ang=atan(vO.y,vO.z)/6.2832;vec2 uv=vCap>.5?vO.yz*1.5:vec2(vO.x*1.3,ang);vec3 t=texture(uTex,vec3(uv,vCap>.5?7.:1.)).rgb;vec3 N=normalize(vN);if(vCap<.5)N=bump(N,vP,uv,t.gb*2.-1.,.9);
+ float rg=vCap*(.8+.2*sin(length(vO.yz)*420.));vec3 fresh=mix(vec3(.066,.046,.033)*t.r*2.2,vec3(.17,.105,.055)*rg,vCap);float split=smoothstep(.15,.18,ang)*smoothstep(.36,.33,ang)*(1.-vCap);fresh=mix(fresh,vec3(.15,.088,.042)*t.r*2.,split);
+ vec3 alb=mix(fresh,vec3(.018,.014,.012),smoothstep(.0,.35,uBurn));vec3 col=alb*moving(vP,N,.25);
+ float n=fbm(vec2(vO.x*22.,ang*9.)+uTime*.04),q=fbm(vec2(vO.x*60.,ang*24.)-uTime*.1);float heat=smoothstep(.75-uBurn*.42,1.0-uBurn*.35,n*.7+q*.5+.12*uBurn)*(.7+.3*sin(uTime*1.3+n*15.))*smoothstep(.02,.3,uBurn);col+=vec3(1.5,.30,.045)*heat*heat*2.6*uFire+vec3(.3,.03,0.)*heat;${end()}}`});
+// the cloud of snow a dog throws off
+export const flurry=()=>mk({transparent:true,depthWrite:false,uniforms:{uT0:{value:-99},uAt:{value:new T.Vector4()}},vertexShader:/*glsl*/`attribute vec4 r;attribute vec3 r2;uniform float uTime,uPx,uT0;uniform vec4 uAt;varying float vA;varying vec3 vW;
+void main(){float st=r.x*1.5;float t=uTime-uT0-st;float life=.55+.4*r.y;float along=mix(.38,-.42,clamp(r.x*1.15+r.z*.25-.12,0.,1.));float a=r2.x*6.2832;vec3 dir=vec3(cos(a),abs(sin(a))*.9+.1,(r2.y-.5)*.9);vec3 p=vec3(0.,.50,along)+vec3(dir.x*.14,dir.y*.13,0.);p+=dir*(1.0+1.5*r.w)*t*vec3(1.,.95,1.);p.y-=2.6*t*t;float c=cos(uAt.w),s=sin(uAt.w);vec3 w=uAt.xyz+vec3(p.x*c+p.z*s,max(p.y,.01),-p.x*s+p.z*c);vW=w;vA=(t>0.&&t<life*1.5)?smoothstep(life*1.5,life*.7,t):0.;vec4 mv=viewMatrix*vec4(w,1.);gl_Position=vA>0.?projectionMatrix*mv:vec4(2.,2.,2.,1.);gl_PointSize=clamp((.006+.016*r2.z*r2.z)*projectionMatrix[1][1]*uPx/max(-mv.z,.05),1.5,40.);}`,
+fragmentShader:COMMON+MOVING+/*glsl*/`varying float vA;varying vec3 vW;void main(){float a=smoothstep(1.,.2,length(gl_PointCoord-.5)*2.)*vA*.9;if(a<.01)discard;vec3 col=vec3(.8,.84,.92)*(moving(vW,vec3(0.,.8,.6),.8)+.03);${end('a')}}`});
 export const shadow=()=>mk({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{uA:{value:.6}},vertexShader:`varying vec2 vU;void main(){vU=position.xz*2.;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`,fragmentShader:`uniform float uA;varying vec2 vU;void main(){float a=smoothstep(1.,.15,length(vU))*uA;gl_FragColor=vec4(0.,0.,0.,a);}`});
 export const fade=()=>new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0}},vertexShader:`void main(){gl_Position=vec4(position.xy*2.,0.,1.);}`,fragmentShader:`uniform float a;void main(){gl_FragColor=vec4(0.,0.,0.,a);}`});

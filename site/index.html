@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Cozy cabin</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A small cabin in the falling snow, with a fire, a husky and a warm bed. Made for a VR headset.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An old hunting cabin in the falling snow, with a fire, a husky and a warm bed. Made for a VR headset.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1226'/><path d='M4 17 16 7l12 10v2H4z' fill='%23e9eef8'/><path d='M7 18h18v9H7z' fill='%23774a28'/><path d='M13 20h6v7h-6z' fill='%23ffb55c'/></svg>">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#070b18;color:#f6ead6;font:17px/1.5 Georgia,'Iowan Old Style','Times New Roman',serif;overflow:hidden}
@@ -14,8 +14,8 @@ button{font:inherit;font-size:19px;min-height:54px;padding:10px 26px;border-radi
 #keys{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:15px;color:#f6ead6b8;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.in #keys{opacity:1;animation:out 1.5s 14s forwards}@keyframes out{to{opacity:0}}
 [hidden]{display:none!important}
 </style></head><body><canvas id="view" aria-label="The cabin in the snow"></canvas>
-<main><h1>Come in from the cold</h1><p>A small cabin, a full moon and falling snow. The fire is lit, and your husky will follow you in.</p>
+<main><h1>Come in from the cold</h1><p>An old hunting cabin, a full moon and falling snow. The fire is lit, and your husky will follow you in.</p>
 <div id="load"><p style="margin-bottom:8px">Lighting the fire…</p><div id="track"><div id="bar"></div></div></div>
 <div id="go" hidden><button id="vr">Enter in VR</button><button id="flat">Look around here</button></div><p id="note" role="status"></p></main>
-<div id="keys">Drag to look. W A S D to walk. L for the lamp. R to lie down. Click where you want to go.</div>
+<div id="keys">Drag to look. W A S D to walk. L for the lantern. R to lie down. Click a thing to use it, or the ground to go there.</div>
 <script type="module" src="main.js"></script></body></html>

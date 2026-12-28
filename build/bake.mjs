@@ -39,7 +39,7 @@ if(isMainThread){const W=world(),n=W.a.count+W.b.count+W.c.count,sh=new SharedAr
   const moon=new T.Vector3(...MOONL),ray=new T.Ray(),r=rng(1+(Math.random()*1e9|0));
   const occ=(o,d,far)=>{ray.origin.copy(o);ray.direction.copy(d);const h=bvh.raycastFirst(ray,T.DoubleSide,1e-4,far);return!!h};
   const d=new T.Vector3(),q=new T.Vector3();
-  const fireP=()=>q.set(FIRE.x+(r()-.5)*.42,.3+r()*.36,-1.93+(r()-.5)*.2),lampP=()=>q.set(LAMP.x+(r()-.5)*.17,.518+.3+r()*.2,LAMP.z+(r()-.5)*.17);
+  const fireP=()=>q.set(FIRE.x+(r()-.5)*.42,.3+r()*.36,FIRE.z-.01+(r()-.5)*.2),lampP=()=>q.set(LAMP.x+(r()-.5)*.07,LAMP.y-.05+r()*.1,LAMP.z+(r()-.5)*.07);
   const direct=(o,nn,out,k,w)=>{for(let s=0;s<k;s++){
       fireP();d.copy(q).sub(o);let L=d.length();d.divideScalar(L);let c=d.dot(nn);if(c>0&&L<14&&!occ(o,d,L-.12))out[0]+=w/k*c/Math.max(L*L,.03)*1.6;
       lampP();d.copy(q).sub(o);L=d.length();d.divideScalar(L);c=d.dot(nn);if(c>0&&L<14&&!occ(o,d,L-.02)){const v=Math.abs(d.y),pat=.55+1.1*v*v;out[1]+=w/k*c*pat/Math.max(L*L,.02)*1.0}

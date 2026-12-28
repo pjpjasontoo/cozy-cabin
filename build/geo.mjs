@@ -42,10 +42,13 @@ export class Mesh{
       for(let j=0;j<=rs;j++){const t=j/rs*Math.PI*2;this.v(C.clone().addScaledVector(s,Math.cos(t)*rad).addScaledVector(u,Math.sin(t)*rad),nn,Math.cos(t)*.3,Math.sin(t)*.3,capc.map(x=>x*k),M.SMOOTH)}
       for(let j=0;j<rs;j++)this.t(ce,f+j,f+j+1)}
     return this}
+  // a bent, tapering tube through points
+  tube(pts,rad,o={}){const {n=24,rs=7,c=[.4,.3,.2],m=M.LOG,us=1}=o,cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)),!!o.closed),fr=cv.computeFrenetFrames(n,!!o.closed),R_=typeof rad==='number'?()=>rad:rad;
+    return this.grid(n,rs,(u,v)=>{const p=cv.getPointAt(Math.min(1,u)),k=Math.min(n-1,Math.floor(u*n)),t=u*n-k,N=fr.normals[k].clone().lerp(fr.normals[k+1],t).normalize(),B=fr.binormals[k].clone().lerp(fr.binormals[k+1],t).normalize(),a=v*6.28318,r=R_(u);p.addScaledVector(N,Math.cos(a)*r).addScaledVector(B,Math.sin(a)*r);return[p.x,p.y,p.z]},{c,m,us:us*4,vs:.3,col:o.col,flip:false,out:cv})}
   // surface from a function (u,v in 0..1) -> [x,y,z]; two-sided cloth when thick>0
   grid(nu,nv,fn,o={}){const {c=[.5,.5,.5],m=5,us=1,vs=1,flip=false,col=null}=o,base=this.count,e=1e-3;
     for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,P=new T.Vector3(...fn(u,v)),u0=Math.max(0,u-e),u1=Math.min(1,u+e),v0=Math.max(0,v-e),v1=Math.min(1,v+e);
-      const n=new T.Vector3(...fn(u1,v)).sub(new T.Vector3(...fn(u0,v))).cross(new T.Vector3(...fn(u,v1)).sub(new T.Vector3(...fn(u,v0))));if(n.lengthSq()<1e-20)n.set(0,1,0);n.normalize();if(flip)n.negate();
+      const n=new T.Vector3(...fn(u1,v)).sub(new T.Vector3(...fn(u0,v))).cross(new T.Vector3(...fn(u,v1)).sub(new T.Vector3(...fn(u,v0))));if(n.lengthSq()<1e-20)n.set(0,1,0);n.normalize();if(flip)n.negate();if(o.out){const q=o.out.getPointAt(u);if(n.dot(P.clone().sub(q))<0)n.negate()}
       this.v(P,n,u*us,v*vs,col?col(u,v,P):c,m)}
     for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const k=base+i*(nv+1)+j;this.t(k,k+1,k+nv+2);this.t(k,k+nv+2,k+nv+1)}return this}
   lathe(prof,o={}){const {n=20}=o,L=prof.length-1;let ar=0;for(let i=0;i<L;i++)ar+=(prof[i][0]+prof[i+1][0])*(prof[i+1][1]-prof[i][1]);const down=ar<0;return this.grid(L*(o.sub||1),n,(u,v)=>{const f=u*L,i=Math.min(L-1,Math.floor(f)),t=f-i,r=prof[i][0]*(1-t)+prof[i+1][0]*t,y=prof[i][1]*(1-t)+prof[i+1][1]*t,a=v*Math.PI*2;return[Math.cos(a)*r,y,Math.sin(a)*r]},{...o,flip:down!==!!o.inner})}

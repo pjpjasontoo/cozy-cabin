@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {Mesh,M,hex} from './geo.mjs';
-import {rng,fbm2,noise2,ground,pathPoint,WINDOWS,DOOR,FIRE,LAMP,smooth,lerp,clamp,trees} from '../site/layout.js';
+import {rng,fbm2,noise2,ground,pathPoint,WINDOWS,DOOR,FIRE,LAMP,BED,CHAIR,PEGS,PILE,inside,smooth,lerp,clamp,trees} from '../site/layout.js';
 const R=rng(11),rr=(a,b)=>a+(b-a)*R();
-const WOOD=hex('#c08a50'),WOOD2=hex('#a4703f'),DARK=hex('#75492a'),LOGC=hex('#bd8850');
+const WOOD=hex('#a98055'),WOOD2=hex('#8f6b48'),DARK=hex('#6b4a30'),LOGC=hex('#a67b50'),IRON=[.045,.042,.04],RUST=hex('#5a3522');
 export function cabin(){const g=new Mesh();
   // ---- log walls
   const rad=.128,sp=.22,rows=12,y0=-.12;
@@ -10,13 +10,13 @@ export function cabin(){const g=new Mesh();
   const wall=(w,half,y,fixed,over)=>{let iv=[[-half-over,half+over]];
     for(const W of WINDOWS)if(W.wall===w&&y>W.y0-.09&&y<W.y1+.09)iv=cut(iv,W.c-W.w/2-.03,W.c+W.w/2+.03);
     if(w==='f'&&y<DOOR.h+.09)iv=cut(iv,-DOOR.w/2-.03,DOOR.w/2+.03);
-    for(const [a,b] of iv){if(w==='l'||w==='r')g.log([fixed,y,a],[fixed,y,b],rad,{c:LOGC});else g.log([a,y,fixed],[b,y,fixed],rad,{c:LOGC})}};
+    for(const [a,b] of iv){const q=rad*rr(.93,1.07),d1=rr(-.012,.012),d2=rr(-.012,.012),o={c:LOGC,jit:.22,wob:.075,rs:13,capc:hex('#8d7355')};if(w==='l'||w==='r')g.log([fixed+d1,y+d2,a],[fixed+d2,y+d1,b],q,o);else g.log([a,y+d2,fixed+d1],[b,y+d1,fixed+d2],q,o)}};
   g.at();
   for(let i=0;i<rows;i++){const y=y0+i*sp;wall('l',2.4,y+sp/2,-2.71,.24);wall('r',2.4,y+sp/2,2.71,.24);wall('f',2.7,y,2.41,.24);wall('b',2.7,y,-2.41,.24)}
   // gable ends
-  for(let y=y0+rows*sp;y<4.3;y+=sp){const h=(4.40-y)/.78;if(h>.12)for(const z of[2.41,-2.41])g.log([-h,y,z],[h,y,z],rad,{c:LOGC})}
+  for(let y=y0+rows*sp;y<4.3;y+=sp){const h=(4.40-y)/.78;if(h>.12)for(const z of[2.41,-2.41])g.log([-h,y,z],[h,y+rr(-.01,.01),z],rad*rr(.94,1.05),{c:LOGC,jit:.22,wob:.075})}
   // chinking behind the logs
-  const CH=hex('#8d7a62');
+  const CH=hex('#7a7360');
   const slab=(x0,x1,ya,yb,z0,z1)=>{if(x1-x0<.01||yb-ya<.01||z1-z0<.01)return;g.at((x0+x1)/2,(ya+yb)/2,(z0+z1)/2).box(x1-x0,yb-ya,z1-z0,{r:.002,seg:.25,c:CH,m:M.STONE,jit:0})};
   const chink=(w,half,f)=>{const H=2.5,ho=WINDOWS.filter(q=>q.wall===w).map(q=>[q.c-q.w/2,q.c+q.w/2,q.y0,q.y1]);if(w==='f')ho.push([-DOOR.w/2,DOOR.w/2,-.3,DOOR.h]);ho.sort((a,b)=>a[0]-b[0]);
     let s=-half;const put=(a,b,c,d)=>w==='l'||w==='r'?slab(f-.05,f+.05,c,d,a,b):slab(a,b,c,d,f-.05,f+.05);
@@ -24,13 +24,13 @@ export function cabin(){const g=new Mesh();
   chink('l',2.45,-2.71);chink('r',2.45,2.71);chink('f',2.75,2.41);chink('b',2.75,-2.41);
   for(const z of[2.41,-2.41])for(let y=2.4;y<4.3;y+=.12){const h=(4.36-y-.13)/.78;slab(-h,h,y,y+.13,z-.05,z+.05)}
   // ---- floor
-  for(let x=-2.62,i=0;x<2.6;x+=.175,i++){let z=-2.32;const cutz=rr(-1.2,1.4);for(const [a,b] of[[z,cutz],[cutz,2.36]])g.at(x+.0875,-.03,(a+b)/2).box(.172,.06,b-a-.003,{r:.004,seg:.085,c:WOOD2,m:M.PLANK,jit:.16,skip:'-y'})}
+  for(let x=-2.66;x<2.62;){const w=rr(.17,.29),c1=rr(-1.3,.2),c2=rr(.4,1.7);for(const [a,b] of[[-2.34,c1],[c1,c2],[c2,2.36]])g.at(x+w/2,-.032+rr(-.003,.0025),(a+b)/2,rr(-.0015,.0015),rr(-.002,.002),rr(-.012,.012)).box(w-rr(.004,.011),.06,b-a-rr(.003,.012),{r:.0085,seg:.085,c:WOOD2,m:M.PLANK,jit:.24,skip:'-y'});x+=w}
   g.at(0,-.16,0).box(5.3,.2,4.7,{r:.002,seg:.6,c:[.1,.07,.05],m:M.SMOOTH});
   g.at(0,-.04,2.42).box(DOOR.w,.07,.34,{seg:.1,c:DARK,m:M.PLANK}); // threshold
   // ---- roof boards, rafters, beams
   const pitch=Math.atan(.78),cs=Math.cos(pitch),Lr=2.97/cs;
-  for(const s of[-1,1]){for(let d=.0;d<Lr-.05;d+=.19){const m=d+.095,x=s*m*cs,y=4.52-m*Math.sin(pitch);for(const [a,b] of[[-2.85,rr(-1.3,.2)],[0,2.95]].map((q,i,A)=>i?[A[0][1],2.95]:q))g.at(x,y,(a+b)/2,0,0,-s*pitch).box(.187,.04,b-a-.003,{r:.003,seg:.12,c:WOOD,m:M.PLANK,jit:.12})}
-    for(let z=-2.05;z<2.3;z+=.82)g.at(s*Lr/2*cs,4.43-Lr/2*Math.sin(pitch),z,0,0,-s*pitch).box(Lr,.12,.075,{seg:.1,c:DARK,m:M.PLANK});
+  for(const s of[-1,1]){for(let d=.0;d<Lr-.05;d+=.19){const m=d+.095,x=s*m*cs,y=4.52-m*Math.sin(pitch);for(const [a,b] of[[-2.85,rr(-1.3,.2)],[0,2.95]].map((q,i,A)=>i?[A[0][1],2.95]:q))g.at(x,y,(a+b)/2,0,0,-s*pitch).box(.185,.04,b-a-rr(.003,.012),{r:.003,seg:.12,c:WOOD2,m:M.PLANK,jit:.26})}
+    for(let z=-2.05;z<2.3;z+=.82){const y0=4.40;g.at().log([0,y0,z+rr(-.03,.03)],[s*Lr*cs,y0-Lr*Math.sin(pitch),z+rr(-.03,.03)],rr(.05,.062),{c:DARK,jit:.2,wob:.12,rs:9,seg:.12})}
     g.at(s*Lr/2*cs,4.47-Lr/2*Math.sin(pitch),2.97,0,0,-s*pitch).box(Lr+.06,.2,.05,{seg:.12,c:DARK,m:M.PLANK});
     g.at(s*Lr/2*cs,4.47-Lr/2*Math.sin(pitch),-2.87,0,0,-s*pitch).box(Lr+.06,.2,.05,{seg:.2,c:DARK,m:M.PLANK});
     for(const z of[2.41,-2.41])g.at(s*Lr/2*cs-s*.1,4.33-Lr/2*Math.sin(pitch),z,0,0,-s*pitch).box(Lr-.12,.27,.31,{seg:.12,c:DARK,m:M.PLANK});
@@ -40,23 +40,24 @@ export function cabin(){const g=new Mesh();
     for(let z=-2.7;z<2.95;z+=rr(.07,.24)){const l=rr(.05,.3)*(R()<.3?1.4:1);g.at(s*3.04,2.2,z).lathe([[.013,0],[.009,-l*.45],[.001,-l]],{n:6,c:[.75,.85,1],m:M.METAL})}}
   g.at().log([0,4.42,-2.8],[0,4.42,2.92],.09,{c:DARK});
   g.at().log([0,4.7,-2.95],[0,4.7,3.05],.13,{c:[.86,.9,.97],m:M.SNOW,capc:[.86,.9,.97],jit:0,wob:.2});
-  for(const z of[-.85,1.0])g.at().log([-2.7,2.5,z],[2.7,2.5,z],.1,{c:DARK,rs:14,seg:.09});
+  for(const z of[-.85,1.0])g.at().log([-2.7,2.49,z],[2.7,2.52,z+.03],.11,{c:DARK,rs:14,seg:.09,wob:.12});
   // ---- window frames, sills, snow on the sills
   for(const W of WINDOWS){const rot=W.wall==='r'?-Math.PI/2:W.wall==='l'?Math.PI/2:Math.PI,f=W.wall==='r'?2.71:W.wall==='l'?-2.71:2.41;
     const h=W.y1-W.y0,cy=(W.y0+W.y1)/2;const P=(lx,y,lz,w,hh,d,o={})=>{const c=Math.cos(rot),s=Math.sin(rot),ox=lx*c+lz*s,oz=-lx*s+lz*c;
-      const cx=W.wall==='f'?W.c:f,cz=W.wall==='f'?f:W.c;g.at(cx+ox,y,cz+oz,0,rot,0).box(w,hh,d,{seg:.09,r:.006,c:WOOD,m:M.PLANK,jit:.05,...o})}; // local +z = into the room
+      const cx=W.wall==='f'?W.c:f,cz=W.wall==='f'?f:W.c;g.at(cx+ox,y,cz+oz,0,rot,hh>.3&&w<.12?rr(-.008,.008):rr(-.012,.012)).box(w,hh,d,{seg:.09,r:.009,c:WOOD2,m:M.PLANK,jit:.22,...o})}; // local +z = into the room
     for(const s of[-1,1])P(s*W.w/2,cy,0,.05,h+.05,.3);
     P(0,W.y1,0,W.w+.05,.05,.3);P(0,W.y0,0,W.w+.05,.05,.3);
     P(0,W.y0-.0,.19,W.w+.26,.04,.17);                                  // inner sill
     for(const s of[-1,1]){P(s*(W.w/2+.055),cy,.15,.1,h+.2,.035);P(s*(W.w/2+.055),cy,-.15,.1,h+.2,.035,{c:DARK})}
     P(0,W.y1+.1,.15,W.w+.24,.2,.04);P(0,W.y1+.1,-.15,W.w+.24,.2,.05,{c:DARK});P(0,W.y0-.11,.15,W.w+.2,.2,.034);P(0,W.y0-.11,-.15,W.w+.2,.2,.034,{c:DARK});
+    if(W.wall==='f'&&W.c<0)P(W.w/4,W.y0+(W.y1-W.y0)*.75,.0,W.w/2-.02,(W.y1-W.y0)/2-.02,.022,{c:hex('#8a7358')});
     const nx=W.w>1.4?3:2;for(let i=1;i<nx;i++)P(-W.w/2+W.w*i/nx,cy,0,.03,h,.045);P(0,cy+(W.wall==='r'?.18:0),0,W.w,.03,.045);
     P(0,W.y0+.055,-.17,W.w+.12,.1,.17,{c:[.86,.9,.97],m:M.SNOW,r:.045,wob:.02,jit:0});
     // curtains on the big window and the bed window
-    if(W.wall!=='f'){const top=W.y1+.13,bot=W.y0-.16;for(const s of[-1,1]){const w0=.2,cx=s*(W.w/2+.1);const cc=hex('#8f2f28');
+    if(W.wall!=='f'){const top=W.y1+.13,bot=W.y0-.16;for(const s of[-1,1]){const w0=.2,cx=s*(W.w/2+.1);const cc=hex('#8a7a60');
         const fn=(u,v)=>{const pin=.62+.38*Math.abs(v-.62)/.62,q=(u-.5)*w0*2*pin+cx+s*.03*(1-pin),fold=.022*Math.sin(u*31+Math.sin(v*3)*.6)*(.7+.3*v)+.245;
           const c=Math.cos(rot),sn=Math.sin(rot),X=q*c+fold*sn,Z=-q*sn+fold*c;return[f+X,lerp(top,bot,v),W.c+Z]};
-        const pl=(u,v)=>{const a=((u*4)%1)<.28,b=((v*(top-bot)*7)%1)<.28;const k=(a?.55:1)*(b?.6:1);return a&&b?hex('#d9b98a').map(x=>x*.6):cc.map(x=>x*k)};
+        const pl=(u,v)=>{const st=Math.abs(((u*7)%1)-.5)<.09,k=(.62+.45*fbm2(u*5+s*9,v*7,3)+.2)*(1-.4*smooth(.75,1,v));return (st?hex('#5b3a32'):cc).map(x=>x*k)};
         g.at().grid(40,28,fn,{m:M.WEAVE,us:.6,vs:1.4,col:pl});g.grid(40,28,fn,{m:M.WEAVE,us:.6,vs:1.4,col:pl,flip:true})}
       const e=W.w/2+.36;g.log([f+(W.wall==='r'?-1:1)*.245,top+.02,W.c-e],[f+(W.wall==='r'?-1:1)*.245,top+.02,W.c+e],.012,{c:[.09,.07,.06],m:M.METAL,rs:8,capc:[.09,.07,.06]})}}
   // door frame
@@ -66,7 +67,7 @@ export function cabin(){const g=new Mesh();
   for(let i=0;i<6;i++)g.at(0,-.12,2.66+i*.16).box(1.9,.06,.152,{seg:.1,c:DARK,m:M.PLANK,jit:.1});
   g.at(0,-.25,3.05).box(1.8,.2,.85,{seg:.3,c:DARK,m:M.PLANK});
   g.at(.72,-.05,3.25,0,.3).box(.6,.07,.5,{r:.034,seg:.05,c:[.86,.9,.97],m:M.SNOW,wob:.03,jit:0});g.at(-.78,-.05,3.0).box(.4,.08,.8,{r:.039,seg:.05,c:[.86,.9,.97],m:M.SNOW,wob:.03,jit:0});
-  g.at(.0,-.083,3.0).box(.78,.022,.46,{r:.01,seg:.06,c:hex('#5e4a35'),m:M.SHAG,us:2}); // mat
+  g.at(.0,-.083,3.0).box(.78,.022,.46,{r:.01,seg:.06,c:hex('#4a3d2e'),m:M.SHAG,us:2}); // mat
   // wreath above the inside of nothing, a sprig on the outside wall instead
   // ---- fireplace
   const fx=FIRE.x,ow=.43,oy0=.16,oy1=.86,zf=-1.62,MORT=hex('#4a4038');
@@ -77,8 +78,8 @@ export function cabin(){const g=new Mesh();
   core(fx-.52,fx+.52,1.32,4.9,-2.3,-1.74);
   const stones=(x0,x1,ya,yb,z,face,ry,back)=>{let y=ya;while(y<yb-.03){let h=Math.min(rr(.11,.21),yb-y);if(yb-y-h<.07)h=yb-y;let x=x0;while(x<x1-.02){let w=Math.min(rr(.13,.34),x1-x);if(x1-x-w<.09)w=x1-x;
       const cx=x+w/2,cy=y+h/2;const hole=face==='f'&&cx>fx-ow&&cx<fx+ow&&cy<oy1+.02;
-      if(!hole){const c=[hex('#8d8276'),hex('#7b7470'),hex('#9a8871'),hex('#6d655f'),hex('#a2937c')][R()*5|0];
-        g.at(ry?z:cx,cy,ry?cx:z,0,ry||0,rr(-.03,.03)).box(w-.018,h-.018,.1+rr(0,.04),{r:.036,seg:.1,c,m:M.STONE,wob:.02,jit:.12,us:1.3,skip:back||'-z'})}
+      if(!hole){const c=[hex('#7d7266'),hex('#686360'),hex('#877559'),hex('#5b5550'),hex('#8d7a60')][R()*5|0];
+        g.at(ry?z:cx,cy,ry?cx:z,0,ry||0,rr(-.09,.09)).box(w-.014,h-.014,.1+rr(0,.04),{r:.04,seg:.09,c,m:M.STONE,wob:.045,jit:.22,us:1.3,skip:back||'-z'})}
       x+=w}y+=h}};
   stones(fx-.92,fx-ow,.16,1.3,zf,'l');stones(fx+ow,fx+.92,.16,1.3,zf,'l');stones(fx-ow,fx+ow,oy1+.02,1.3,zf,'l');
   stones(fx-.54,fx+.54,1.44,4.0,-1.74,'l');
@@ -90,7 +91,7 @@ export function cabin(){const g=new Mesh();
   // hearth
   for(let i=0;i<5;i++)for(let j=0;j<2;j++)g.at(fx-.88+i*.44,.08,-1.45+j*.23).box(.43,.16,.222,{r:.022,seg:.05,c:hex('#83786c'),m:M.STONE,wob:.008,jit:.14,us:1.3});
   // mantel
-  g.at(fx,1.38,-1.62).box(2.06,.13,.36,{r:.02,seg:.05,c:hex('#6d4322'),m:M.PLANK,wob:.008});
+  g.at(fx,1.385,-1.61,0,.012,.012).box(2.1,.15,.38,{r:.045,seg:.05,c:hex('#5b4029'),m:M.LOG,wob:.05,us:1});
   for(const s of[-1,1])g.at(fx+s*.74,1.26,-1.55).box(.11,.14,.2,{r:.02,c:DARK,m:M.PLANK});
   // grate and burning logs
   for(let i=0;i<6;i++)g.at().log([fx-.25+i*.1,.225,-2.12],[fx-.25+i*.1,.225,-1.72],.009,{c:[.03,.03,.03],m:M.METAL,rs:6});
@@ -98,86 +99,24 @@ export function cabin(){const g=new Mesh();
   g.at(fx,.17,-1.93).ball(.34,.05,.2,{c:[.09,.07,.06],m:M.EMBER,sub:16,us:3,vs:3});
   const FL=[[[-.29,.285,-2.0],[.3,.29,-1.97],.062],[[-.28,.28,-1.83],[.26,.275,-1.86],.055],[[-.2,.36,-2.04],[.24,.385,-1.84],.052],[[.2,.375,-2.03],[-.17,.43,-1.88],.045]];
   for(const [a,b,r] of FL)g.at().log([a[0]+fx,a[1],a[2]],[b[0]+fx,b[1],b[2]],r,{c:hex('#2e1d13'),m:M.EMBER,seg:.03,rs:14,capc:hex('#5d3a20'),wob:.12});
-  // things on the mantel: candles, clock, pine garland
-  for(const [x,h] of[[-.86,.17],[-.76,.12],[-.8,.075],[.92,.14],[.83,.09]]){g.at(fx+x,1.445,-1.62+(h<.1?.07:0)).lathe([[.001,h],[.018,h+.002],[.021,h-.006],[.021,0]],{n:14,sub:2,c:hex('#e9dcc0'),m:M.SMOOTH});g.lathe([[.001,.008],[.036,.008],[.038,.0]],{n:14,c:hex('#8a6a35'),m:M.METAL})}
-  g.at(fx-.02,1.56,-1.68);g.box(.2,.2,.08,{r:.03,c:DARK,m:M.PLANK});g.at(fx-.02,1.57,-1.636,Math.PI/2).lathe([[.001,.006],[.07,.006],[.078,.012],[.082,0]],{n:24,c:hex('#e8dcc4'),m:M.SMOOTH});
-  g.at(fx-.02,1.59,-1.624).box(.006,.05,.004,{r:.001,c:[.02,.02,.02],m:7});g.at(fx+.0,1.57,-1.624,0,0,1.9).box(.005,.055,.004,{r:.001,c:[.02,.02,.02],m:7});
-  const NEED=hex('#2f4a26');for(let i=0;i<150;i++){const t=i/149,x=fx+lerp(-1.0,1.0,t),y=1.335-.11*Math.abs(Math.sin(t*Math.PI*3))+rr(-.02,.02);g.at(x,y,-1.425+rr(-.015,.02),rr(-1,1),rr(-3,3),rr(-1.3,1.3)).lathe([[.024,0],[.014,.05],[.001,.11]],{n:5,c:NEED.map(q=>q*rr(.6,1.4)),m:M.SHAG,us:.2,vs:.3})}
-  for(let i=0;i<14;i++){const t=(i+.5)/14;g.at(fx+lerp(-.98,.98,t),1.33-.11*Math.abs(Math.sin(t*Math.PI*3)),-1.385).ball(.015,.015,.015,{sub:7,c:hex('#a3201c'),m:M.METAL})}
-  // small landscape picture above the mantel
-  g.at(fx,2.02,-1.665).box(.66,.48,.035,{r:.01,c:DARK,m:M.PLANK});g.at(fx,2.02,-1.644).grid(44,32,(u,v)=>[(u-.5)*.56,(v-.5)*.38,0],{m:M.WEAVE,us:1,vs:.7,col:(u,v)=>{const ridge=.52+.16*fbm2(u*4,1,3)+.12*Math.exp(-((u-.62)**2)*30),hill=.3+.08*Math.sin(u*5+1),d=Math.hypot((u-.25)*1.45,v-.78);if(d<.07)return hex('#f2e3b4');return v<hill?hex('#d5d9dd').map(q=>q*(.6+v)):v<ridge?hex('#54688a'):hex('#c98a5a').map((q,i)=>lerp(q,hex('#33466b')[i],smooth(.5,1,v)))}});
-  // fire tools
-  for(let i=0;i<3;i++)g.at().log([1.2+i*.045,.17,-1.28],[1.22+i*.04,.86,-1.5],.007,{c:[.05,.045,.04],m:M.METAL,rs:7});
-  // ---- firewood rack in the back-left corner
-  for(const x of[-2.45,-1.38]){g.at(x,.45,-2.0).box(.05,.9,.4,{c:DARK,m:M.PLANK})}g.at(-1.915,.06,-2.0).box(1.05,.05,.38,{c:DARK,m:M.PLANK});
-  for(let r=0;r<6;r++)for(let i=0;i<8-(r%2);i++){if(r===5&&R()<.4)continue;const x=-2.36+i*.126+(r%2?.063:0),q=.058+rr(-.006,.004);g.at().log([x,.146+r*.11,-2.17+rr(0,.03)],[x,.146+r*.11,-1.82+rr(-.02,.03)],q,{c:hex('#5f4430'),jit:.25,seg:.12,rs:10,capc:hex('#c0935e')})}
-  // shelf above with crockery
-  g.at(-1.9,1.48,-2.14).box(1.2,.04,.26,{c:WOOD,m:M.PLANK});g.at(-1.9,1.9,-2.14).box(1.2,.04,.24,{c:WOOD,m:M.PLANK});for(const x of[-2.35,-1.45])g.at(x,1.68,-2.2).box(.035,.5,.13,{c:DARK,m:M.PLANK});
-  const jar=(x,y,z,r,h,c,m=7)=>g.at(x,y,z).lathe([[.001,0],[r*.8,0],[r,h*.12],[r,h*.75],[r*.7,h*.9],[r*.72,h],[r*.6,h],[.001,h*.97]],{n:16,sub:2,c,m});
-  const JC=['#b9b2a0','#7c8f8a','#a5563b','#d2c19a','#4d5f73','#8a7a4c'].map(hex);for(let i=0;i<7;i++)jar(-2.38+i*.155,1.5,-2.15,rr(.04,.058),rr(.09,.2),JC[i%6]);for(let i=0;i<5;i++)jar(-2.33+i*.2,1.92,-2.15,rr(.045,.065),rr(.1,.2),JC[(i+3)%6]);
-  // basket with wool
-  g.at(-1.33,0,-1.5).lathe([[.001,.01],[.15,.01],[.19,.12],[.2,.24],[.212,.25],[.2,.26],[.185,.25],[.17,.12],[.14,.05],[.001,.05]],{n:26,sub:2,c:hex('#a9824d'),m:M.KNIT,us:3,vs:5});
-  for(const [x,z,r,c] of[[-1.4,-1.53,.085,'#c9b48c'],[-1.26,-1.55,.08,'#93402f'],[-1.33,-1.42,.078,'#5c7480']])g.at(x,.23,z,.4,.8).ball(r,r,r,{sub:14,c:hex(c),m:M.KNIT,us:3,vs:3});
-  // ---- bed, head against the front wall
-  const bx=-1.89,BW=1.32,z0=.12,z1=2.24;
-  for(const [x,z,h] of[[bx-BW/2,z1-.02,1.12],[bx+BW/2,z1-.02,1.12],[bx-BW/2,z0,.72],[bx+BW/2,z0,.72]])g.at().log([x,0,z],[x,h,z],.05,{c:WOOD,rs:14,seg:.08});
-  for(const y of[.5,.78,1.0])g.at().log([bx-BW/2,y,z1-.02],[bx+BW/2,y,z1-.02],.034,{c:WOOD,seg:.08});g.at().log([bx-BW/2,.58,z0],[bx+BW/2,.58,z0],.036,{c:WOOD,seg:.08});
-  for(const s of[-1,1])g.at(bx+s*BW/2,.27,(z0+z1)/2).box(.05,.18,z1-z0-.06,{c:WOOD,m:M.PLANK});
-  g.at(bx,.41,(z0+z1)/2).box(BW-.06,.24,z1-z0-.1,{r:.07,seg:.09,c:hex('#cfc4b0'),m:M.WEAVE});
-  // duvet
-  const duv=(lift,z00,z11,hw,drop,sd,amp)=>(u,v)=>{const s=(u-.5)*2,z=lerp(z00,z11,v),a=Math.abs(s);const flat=.8;let x,y;if(a<flat){x=s/flat*hw;y=0}else{const q=(a-flat)/(1-flat);x=Math.sign(s)*(hw+.045*Math.sin(Math.min(1,q*2)*1.57));y=-drop*Math.pow(q,1.25)}
-    const puff=amp*(fbm2(x*3.1+sd,z*3.1,3)*1.3+.5*Math.sin(z*9+fbm2(x*2,z*2+sd,2)*4)*.35)+.035*(1-(x/hw)**2);const end=smooth(0,.05,v)*smooth(1,.95,v);
-    x+=Math.sign(s)*(a>flat?amp*.8*fbm2(z*5+sd,2,2):0);return[bx+x,.545+lift*end+puff*end+y,z]};
-  const D=duv(.075,.2,1.62,.665,.27,3,.05);g.at().grid(52,60,D,{c:hex('#c7b493'),m:M.WEAVE,us:1.6,vs:1.5,flip:true,col:(u,v)=>v>.86?hex('#e2d9c6'):hex('#8c3a30').map(q=>q*(((u*9)%1<.22?.62:1)*((v*10)%1<.22?.62:1)))});
-  // chunky throw over the foot of the bed
-  const D2=duv(.115,.24,.82,.685,.31,3,.05);g.at().grid(52,34,D2,{c:hex('#cdbfa6'),m:M.KNIT,us:3.6,vs:1.4,flip:true});
-  for(const [x,z,ry,c,s] of[[bx-.31,1.93,.05,'#e6dcc9',1],[bx+.31,1.93,-.07,'#e6dcc9',1],[bx+.04,1.72,.12,'#5c6f5a',.72]])g.at(x,.62,z,-.32,ry).grid(26,26,(u,v)=>{const a=(u-.5)*2,b=(v-.5)*2,k=Math.pow(Math.max(0,(1-a**4)*(1-b**4)),.5);return[a*.29*s*(1-.08*b*b),k*.095+.012*fbm2(a*3+x,b*3,2)*k,b*.2*s*(1-.08*a*a)]},{c:hex(c),m:s<1?M.KNIT:M.WEAVE,us:1.5,vs:1,flip:true}).grid(14,14,(u,v)=>{const a=(u-.5)*2,b=(v-.5)*2,k=Math.pow(Math.max(0,(1-a**4)*(1-b**4)),.5);return[a*.29*s*(1-.08*b*b),-k*.05,b*.2*s*(1-.08*a*a)]},{c:hex(c),m:M.WEAVE});
-  // ---- nightstand, lamp, mug, book
-  g.at(LAMP.x,.5,1.98).box(.46,.035,.42,{r:.01,c:WOOD,m:M.PLANK,seg:.04});g.at(LAMP.x,.4,1.98).box(.4,.15,.36,{c:WOOD2,m:M.PLANK});g.at(LAMP.x,.4,1.792).box(.34,.11,.015,{c:WOOD,m:M.PLANK});g.at(LAMP.x,.4,1.775).ball(.014,.014,.014,{sub:8,c:hex('#8a6a35'),m:M.METAL});
-  for(const a of[-1,1])for(const b of[-1,1])g.at(LAMP.x+a*.17,.17,1.98+b*.15).box(.035,.34,.035,{c:WOOD2,m:M.PLANK});g.at(LAMP.x,.14,1.98).box(.36,.025,.32,{c:WOOD2,m:M.PLANK});
-  const lx=LAMP.x,lz=LAMP.z;g.at(lx,.518,lz).lathe([[.001,.0],[.07,0],[.075,.012],[.055,.03],[.075,.09],[.085,.14],[.065,.2],[.025,.245],[.014,.26],[.012,.33],[.001,.33]],{n:24,sub:3,c:hex('#4f6a66'),m:M.METAL});
-  g.occFrom=g.i.length;const sh=[[.15,.29],[.095,.5]];g.at(lx,.518,lz).lathe(sh,{n:32,sub:8,c:hex('#f3d9ae'),m:M.SHADE,us:1,vs:4});g.lathe(sh,{n:32,sub:8,c:hex('#f3d9ae'),m:M.SHADE,us:1,vs:4,inner:true});g.occTo=g.i.length;
-  g.at(-1.02,.518,1.85).lathe([[.001,.008],[.03,.0],[.036,.01],[.038,.085],[.034,.088],[.033,.02],[.001,.02]],{n:18,sub:2,c:hex('#b9b2a0'),m:M.SMOOTH});
-  g.at(-.735,.53,1.86,0,.4).box(.12,.024,.17,{r:.003,c:hex('#39506b'),m:M.WEAVE});g.at(-.735,.552,1.862,0,.25).box(.11,.02,.155,{r:.003,c:hex('#8b3b2e'),m:M.WEAVE});
-  // ---- armchair, angled to the fire
-  {const cx=1.7,cz=.8,yaw=Math.PI+.62,cc=hex('#5e6e58'),P=(x,y,z,rx=0,rz=0)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return g.at(cx+x*c+z*s,y,cz-x*s+z*c,rx,yaw,rz)};const o={c:cc,m:M.WEAVE,seg:.05,jit:.03,us:1.4};
-    P(0,.27,0).box(.74,.2,.74,{...o,r:.05});P(0,.42,.03).box(.54,.15,.62,{...o,r:.065,wob:.012});P(0,.72,-.3,-.2).box(.72,.74,.2,{...o,r:.09,wob:.012});P(0,.66,-.2,-.2).box(.52,.46,.14,{...o,r:.065,wob:.014});
-    for(const s of[-1,1]){P(s*.35,.45,.02).box(.15,.38,.7,{...o,r:.07,wob:.01});for(const z of[-.3,.3])P(s*.3,.085,z).box(.05,.17,.05,{c:DARK,m:M.PLANK})}
-    // sheepskin over the back and seat
-    const Q=[[0,1.11,-.44],[0,1.115,-.33],[0,.85,-.185],[0,.56,-.1],[0,.535,.1],[0,.525,.34],[0,.43,.375]];const cv=new T.CatmullRomCurve3(Q.map(q=>new T.Vector3(...q)));
-    P(0,0,0);g.grid(24,46,(u,v)=>{const p=cv.getPoint(v),a=(u-.5)*2,w=.23+.03*Math.sin(v*11)+.02*noise2(v*9,u*2),k=Math.sqrt(Math.max(0,1-a**4));return[a*w,p.y+.022*k+.008*fbm2(u*9,v*20,2),p.z+(v<.55?.03:.0)*k]},{c:hex('#ddd3c1'),m:M.SHAG,us:1.2,vs:2.6,flip:false,});g.grid(24,46,(u,v)=>{const p=cv.getPoint(v),a=(u-.5)*2,w=.23+.03*Math.sin(v*11)+.02*noise2(v*9,u*2),k=Math.sqrt(Math.max(0,1-a**4));return[a*w,p.y+.022*k+.008*fbm2(u*9,v*20,2),p.z+(v<.55?.03:.0)*k]},{c:hex('#ddd3c1'),m:M.SHAG,us:1.2,vs:2.6,flip:true})}
-  // ---- bookcase along the right wall
-  {const X=2.41,za=.4,zb=2.2,H=1.02;for(const z of[za,(za+zb)/2,zb])g.at(X,H/2,z).box(.3,H,.035,{c:WOOD2,m:M.PLANK});for(const y of[.05,.38,.7,H])g.at(X,y,(za+zb)/2).box(.32,.035,zb-za+.03,{c:WOOD2,m:M.PLANK,seg:.07});g.at(2.55,H/2,(za+zb)/2).box(.02,H,zb-za,{c:DARK,m:M.PLANK});
-    const BC=['#6e2a24','#2f4256','#7a5a2c','#3f4f39','#8c7a5c','#4c2f3e','#a4643a','#27303a','#b5a27c'].map(hex);
-    for(const y of[.068,.398,.718])for(const [a,b] of[[za+.03,(za+zb)/2-.03],[(za+zb)/2+.03,zb-.03]]){let z=a;const stop=b-rr(0,.32);while(z<stop){const w=rr(.018,.05),h=rr(.17,.265);if(z+w>b)break;const lean=R()<.06?.12:0;g.at(X-.02+rr(-.012,.012),y+h/2,z+w/2,lean).box(rr(.13,.18),h,w-.002,{r:.004,seg:.09,c:BC[R()*9|0],m:M.WEAVE,jit:.2});z+=w}}
-    // lantern, plant, stacked books on top
-    g.at(2.4,1.04,.62).lathe([[.001,.0],[.06,0],[.06,.02],[.05,.03]],{n:12,c:[.05,.045,.04],m:M.METAL});
-    jar(2.4,1.037,1.95,.085,.15,hex('#a5563b'));for(let i=0;i<46;i++){const a=rr(0,6.28),t=rr(.15,1.0),L=rr(.14,.3);g.at(2.4,1.16,1.95,0,a,-t).grid(6,2,(u,v)=>[(v-.5)*.05*Math.sin(Math.min(1,u*1.05)*3.1)*1.0,u*L,-.0-.08*u*u],{c:NEED.map(q=>q*rr(.8,1.8)),m:7}).grid(6,2,(u,v)=>[(v-.5)*.05*Math.sin(Math.min(1,u*1.05)*3.1),u*L,-.08*u*u],{c:NEED.map(q=>q*rr(.8,1.8)),m:7,flip:true})}
-    for(let i=0;i<3;i++)g.at(2.4,1.052+i*.032,1.2,0,rr(-.3,.3)).box(.16,.03,.23,{r:.004,c:BC[(i*4+1)%9],m:M.WEAVE});
-    g.at(2.4,1.037,.62);g.lathe([[.001,.13],[.02,.132],[.022,.125],[.022,.02]],{n:12,sub:2,c:hex('#e9dcc0'),m:7});}
-  // rug: an oval braided rug under a shaggy centre
-  g.at(.05,.004,-.42).grid(30,90,(u,v)=>{const a=v*6.28318,k=u,e=Math.sqrt(Math.max(0,1-u**10));return[Math.cos(a)*1.12*k,.022*e+.003*Math.sin(u*62)*e,Math.sin(a)*.78*k]},{m:M.SHAG,us:2,vs:9,flip:true,col:(u)=>{const i=(u*9.99)|0;return hex(['#cbbda0','#cbbda0','#8c3a30','#cbbda0','#4d5f5c','#cbbda0','#8c3a30','#b99a62','#cbbda0','#6d2c26'][i])}});
-  // hooks by the door with a scarf and a hat
-  g.at(.80,1.72,2.245).box(.42,.08,.03,{c:DARK,m:M.PLANK});for(let i=0;i<3;i++)g.at().log([.66+i*.14,1.71,2.24],[.66+i*.14,1.735,2.16],.01,{c:WOOD,rs:8,m:M.PLANK});
-  for(const s of[0,1])g.at().grid(8,40,(u,v)=>[.62+u*.09+.012*Math.sin(v*7+s*2),1.735-v*(.72-s*.17),2.2-s*.035+.01*Math.sin(u*9+v*5)-.02*Math.sin(Math.min(1,v*6)*1.57)],{m:M.KNIT,us:.5,vs:3.6,col:(u,v)=>hex(((v*9)%1)<.35?'#d8c8a4':'#9a3a2c'),flip:true});
-  g.at(.94,1.66,2.17,.25).lathe([[.001,.14],[.045,.13],[.085,.085],[.1,.02],[.105,-.03],[.09,-.035]],{n:22,sub:3,c:hex('#46606b'),m:M.KNIT,us:1.4,vs:3});g.at(.94,1.81,2.135).ball(.034,.034,.034,{sub:9,c:hex('#ddd3c1'),m:M.SHAG});
+  furnish(g,fx,R,rr);
   // ---- outside: woodpile against the left wall, drifted snow
-  for(let r=0;r<5;r++)for(let i=0;i<11-r%2;i++){const z=-1.9+i*.165+(r%2?.08:0);g.at().log([-3.38,-.08+r*.145,z],[-2.92,-.08+r*.145,z],.076,{c:hex('#5f4430'),jit:.25,seg:.2,rs:9,capc:hex('#b98d5c')})}
-  g.at(-3.14,.65,-1.08).box(.56,.15,1.95,{r:.07,seg:.08,c:[.86,.9,.97],m:M.SNOW,wob:.04,jit:0});
+  for(let r=0;r<5;r++)for(let i=0;i<11-r%2;i++){const z=-1.9+i*.165+(r%2?.08:0);g.at().log([3.38,-.08+r*.145,z],[2.92,-.08+r*.145,z],.076,{c:hex('#5f4430'),jit:.25,seg:.2,rs:9,capc:hex('#b98d5c')})}
+  g.at(3.14,.65,-1.08).box(.56,.15,1.95,{r:.07,seg:.08,c:[.86,.9,.97],m:M.SNOW,wob:.04,jit:0});
   // fence along the walk
-  let prev=null;for(let i=0;i<7;i++){const t=.16+i*.115,[x,z]=pathPoint(t),[x2,z2]=pathPoint(t+.01),L=Math.hypot(x2-x,z2-z),nx=(z2-z)/L,nz=-(x2-x)/L,px=x+nx*1.5,pz=z+nz*1.5,y=ground(px,pz);
+  let prev=null;for(let i=0;i<7;i++){const t=.2+i*.11,[x,z]=pathPoint(t),[x2,z2]=pathPoint(t+.01),L=Math.hypot(x2-x,z2-z),nx=(z2-z)/L,nz=-(x2-x)/L,px=x+nx*1.5,pz=z+nz*1.5,y=ground(px,pz);
     g.at().log([px,y-.2,pz],[px+rr(-.03,.03),y+.72,pz],.055,{c:hex('#5f4430'),rs:9});g.at(px,y+.75,pz).ball(.085,.055,.085,{sub:8,c:[.86,.9,.97],m:M.SNOW});
     if(prev)for(const h of[.3,.58]){const a=[prev[0],prev[1]+h,prev[2]],b=[px,y+h,pz];g.at().log(a,b,.034,{c:hex('#5f4430'),rs:8,seg:.25});g.log([a[0],a[1]+.035,a[2]],[b[0],b[1]+.035,b[2]],.028,{c:[.86,.9,.97],m:M.SNOW,capc:[.86,.9,.97],rs:7,seg:.25,wob:.3})}prev=[px,y,pz]}
-  return g}
+  age(g,fx);return g}
 
 // The door is separate because it swings. Modelled shut, in place.
-export function door(){const g=new Mesh(),w=DOOR.w-.012,h=DOOR.h-.02;const C=hex('#7d3527');
-  for(let i=0;i<5;i++)g.at(-w/2+w*(i+.5)/5,h/2+.01,DOOR.z).box(w/5-.003,h,.045,{r:.006,seg:.08,c:C,m:M.PLANK,jit:.1});
+export function door(){const g=new Mesh(),w=DOOR.w-.012,h=DOOR.h-.02;const C=hex('#80654a');
+  for(let i=0;i<5;i++)g.at(-w/2+w*(i+.5)/5,h/2+.01+rr(-.006,.004),DOOR.z).box(w/5-rr(.004,.009),h-.012,.045,{r:.008,seg:.08,c:C,m:M.PLANK,jit:.25});
   for(const z of[-.032,.032]){for(const y of[.32,1.72])g.at(0,y,DOOR.z+z).box(w-.06,.12,.022,{c:C.map(x=>x*.8),m:M.PLANK,seg:.08});g.at(0,1.02,DOOR.z+z,0,0,1.02).box(1.42,.11,.02,{c:C.map(x=>x*.8),m:M.PLANK,seg:.08});
-    g.at(-w/2+.09,1.02,DOOR.z+z*1.3).box(.045,.2,.012,{r:.004,c:[.05,.045,.04],m:M.METAL});g.at(-w/2+.09,1.06,DOOR.z+z*2.3).ball(.026,.026,.026,{c:hex('#8a6a35'),m:M.METAL,sub:10})}
-  for(let i=0;i<70;i++){const a=i/70*6.283,r=.15+rr(-.03,.03);g.at(Math.cos(a)*r,1.58+Math.sin(a)*r,DOOR.z+.06+rr(0,.025),rr(-.8,.8),0,a+1.57+rr(-1,1)).lathe([[.022,0],[.013,.05],[.001,.1]],{n:5,c:hex('#2f4a26').map(q=>q*rr(.6,1.5)),m:M.SHAG,us:.2,vs:.3})}
-  for(const a of[1.3,1.57,1.85,4,5.4])g.at(Math.cos(a)*.15,1.58+Math.sin(a)*.15,DOOR.z+.1).ball(.017,.017,.017,{sub:7,c:hex('#a3201c'),m:M.METAL});
-  return g}
+  }
+  // antler handle, strap hinges
+  for(const z of[-1,1]){g.at().tube([[-w/2+.09,.92,DOOR.z+z*.03],[-w/2+.10,.98,DOOR.z+z*.085],[-w/2+.085,1.08,DOOR.z+z*.095],[-w/2+.09,1.19,DOOR.z+z*.03]],u=>.013-.004*u,{n:14,c:hex('#a8977a'),m:M.SMOOTH});for(const y of[.32,1.72])g.at(w/2-.2,y,DOOR.z+z*.047).box(.38,.05,.008,{r:.003,c:RUST,m:M.METAL,seg:.08})}
+  age(g,FIRE.x);  return g}
 
 export function land(){const g=new Mesh(),ax=[];let x=0,s=.2;while(x<75){ax.push(x);if(x>8.5)s*=1.12;x+=s}const A=[...ax.slice(1).map(v=>-v).reverse(),...ax],n=A.length;g.at();
   const N=(x,z)=>{const e=.06;return new T.Vector3(ground(x-e,z)-ground(x+e,z),2*e,ground(x,z-e)-ground(x,z+e)).normalize()};const oz=2.5,ox=-1.5;
@@ -193,3 +132,86 @@ export function pines(lod=0){return[0,1,2].map(v=>{const g=new Mesh(),q=rng(300+
       g.grid(lod?2:4,2,fn,{m:M.SNOW,us:1,vs:1,flip:true,c:[k*.5,q(),L/2]});
       for(let i=base;i<g.count;i++){const x=g.p[i*3],z=g.p[i*3+2],r=Math.hypot(x,z)||1;const N=[x/r*.62+g.n[i*3]*.55,.42+g.n[i*3+1]*.55,z/r*.62+g.n[i*3+2]*.55],m=Math.hypot(...N);for(let d=0;d<3;d++)g.n[i*3+d]=N[d]/m}}}
   return g})}
+
+// ---- years of smoke, boots and weather, painted into the colours
+function age(g,fx){for(let i=0;i<g.count;i++){const m=g.m[i];if(m===M.SNOW||m===M.SHADE||m===M.EMBER)continue;const [x,y,z]=g.p.slice(i*3,i*3+3),c=g.c.slice(i*3,i*3+3),out=!(Math.abs(x)<2.7&&Math.abs(z)<2.42&&y<4.45);
+  const n1=fbm2(x*1.7+z*2.3+9,y*1.9-z*1.1,3),n2=fbm2(x*6+y*5,z*6-y*4+3,3),L=c[0]*.35+c[1]*.5+c[2]*.15;let k=1,gr=0;
+  if(m===M.PLANK||m===M.LOG){gr=clamp((out?.78:.34)+n1*.75);k=1+n1*.42+n2*.38;const floor=Math.abs(y)<.02&&!out;
+    if(floor){const walk=Math.exp(-(Math.min(Math.abs(x+.05)+Math.max(0,-z-.9),Math.hypot(x+.2,z+.6)*.8)**2)*2.2);k*=.62+.62*walk;gr=clamp(gr+walk*.3);const spill=fbm2(x*2.1+40,z*2.1,2);if(spill>.28)k*=.6}
+    else if(!out){k*=.66+.34*smooth(0,.7,y);k*=1-.6*smooth(1.7,.2,Math.hypot(x-fx,(z+2)*.8,Math.max(0,1.25-y)*1.4))*smooth(1.0,1.5,y);k*=1-.28*smooth(2.6,4.2,y)}
+    for(let d=0;d<3;d++)c[d]=lerp(c[d],L*[.98,.93,.86][d],gr)}
+  else if(m===M.STONE){k=1+n1*.5+n2*.3;const soot=smooth(.62,.05,Math.hypot((x-fx)*.75,Math.max(0,y-.9)*.62))*smooth(.72,.9,y);if(!out)k*=1-.8*soot;const moss=smooth(.12,.4,fbm2(x*3+z*2,y*3+11,2))*(out?.6:.22);c[0]=lerp(c[0],.09,moss);c[1]=lerp(c[1],.10,moss);c[2]=lerp(c[2],.05,moss)}
+  else if(m===M.METAL){const r=smooth(-.05,.3,n2+n1*.5)*.7;[.16,.075,.035].forEach((q,d)=>c[d]=lerp(c[d],q,r*.7));k=1+n2*.4}
+  else{k=.92+n1*.3+n2*.25;for(let d=0;d<3;d++)c[d]=lerp(c[d],L*[1,.93,.82][d],.22)}
+  k=clamp(k,.14,1.45);for(let d=0;d<3;d++)g.c[i*3+d]=clamp(c[d]*k,.004,.9)}}
+
+// ---- everything a hunter left behind
+function furnish(g,fx,R,rr){const CAN=['#7a6a55','#5d6a60','#7c4a36','#8a8068','#4f5660'].map(hex),BONE=hex('#b5a486');
+  const can=(x,y,z,r,h,c,m=M.METAL)=>g.at(x,y,z,0,rr(0,6)).lathe([[.001,0],[r,0],[r,h*.05],[r*.97,h*.1],[r*.97,h*.9],[r,h*.95],[r*.98,h],[r*.9,h*.97],[.001,h*.96]],{n:14,c,m});
+  const lantern=(x,y,z,lit)=>{g.at(x,y,z).lathe([[.001,0],[.075,0],[.08,.012],[.078,.045],[.05,.062],[.032,.068],[.03,.085],[.001,.085]],{n:20,sub:2,c:RUST,m:M.METAL});
+    g.at(x,y,z).lathe([[.001,.33],[.018,.33],[.03,.305],[.052,.29],[.05,.275],[.03,.268],[.001,.268]],{n:18,c:RUST,m:M.METAL});for(const s of[-1,1])g.at().tube([[x+s*.066,y+.04,z],[x+s*.074,y+.16,z],[x+s*.045,y+.285,z]],.0055,{n:8,rs:5,c:RUST,m:M.METAL});
+    g.at().tube([[x-.055,y+.28,z],[x-.06,y+.36,z+.02],[x,y+.415,z+.03],[x+.06,y+.36,z+.02],[x+.055,y+.28,z]],.003,{n:14,rs:4,c:IRON,m:M.METAL});
+    const gl=[[.030,.088],[.050,.12],[.057,.165],[.050,.215],[.034,.262]];if(lit){g.occFrom=g.i.length;g.at(x,y,z).lathe(gl,{n:22,sub:3,c:hex('#f3d9ae'),m:M.SHADE,vs:1});g.occTo=g.i.length}else g.at(x,y,z).lathe(gl,{n:18,sub:2,c:[.10,.095,.085],m:M.METAL})};
+  // mantel
+  lantern(fx-.78,1.46,-1.62,false);can(fx+.86,1.46,-1.6,.042,.10,CAN[3]);can(fx+.75,1.46,-1.66,.038,.085,CAN[2]);
+  for(const [x,h] of[[.42,.05],[.5,.09],[.57,.035]]){g.at(fx+x,1.462,-1.6+rr(-.03,.03)).lathe([[.001,h],[.017,h-.004],[.021,h*.6],[.024,h*.3],[.034,0]],{n:12,c:hex('#c9b994'),m:M.SMOOTH})}
+  g.at(fx-.45,1.5,-1.6,0,.35,.0).box(.15,.07,.10,{r:.006,c:hex('#5a4630'),m:M.PLANK}); // a tin box of matches
+  // antlers over the fire
+  const ax=fx,ay=2.02,az=-1.60;g.at(ax,ay-.05,az-.055,0,0,Math.PI/4*0).box(.24,.32,.045,{r:.02,seg:.06,c:DARK,m:M.PLANK,wob:.02});g.at(ax,ay,az-.01).ball(.055,.075,.045,{sub:9,c:BONE,m:M.SMOOTH});
+  for(const s of[-1,1]){const p=(a,b,c)=>[ax+s*a,ay+b,az+c];const beam=[p(.03,.05,0),p(.14,.11,.03),p(.29,.22,.09),p(.36,.39,.16),p(.30,.55,.22)];const o={n:20,rs:8,c:hex('#8a7352'),m:M.LOG,us:.6,col:u=>[lerp(.26,.52,u),lerp(.18,.42,u),lerp(.11,.29,u)]};g.at().tube(beam,u=>.021*(1-u*.8)+.002,o);
+    for(const [t,q] of[[p(.10,.095,.02),p(.09,.17,.17)],[p(.22,.165,.06),p(.18,.33,.15)],[p(.315,.26,.105),p(.27,.42,.12)],[p(.362,.40,.165),p(.43,.55,.17)]])g.tube([t,[(t[0]+q[0])/2+s*.012,(t[1]+q[1])/2-.012,(t[2]+q[2])/2+.01],q],u=>.013*(1-u*.88)+.0015,{...o,n:8,rs:6})}
+  // pokers against the stones
+  for(let i=0;i<2;i++)g.at().log([fx+1.02+i*.06,.0,-1.42],[fx+.98+i*.05,.82,-1.58],.0075,{c:IRON,m:M.METAL,rs:7});
+  // chopping stump and axe
+  g.at().log([-2.22,0,-1.9],[-2.22,.40,-1.9],.2,{c:hex('#5b4a38'),rs:18,seg:.08,wob:.1,capc:hex('#8f7655')});g.at().tube([[-2.2,.47,-1.92],[-2.08,.66,-1.80],[-1.95,.86,-1.70],[-1.86,1.0,-1.62]],u=>.016+.003*Math.sin(u*6),{n:14,rs:8,c:hex('#8d6b45'),m:M.PLANK});g.at(-2.19,.455,-1.93,.0,-.75,.55).box(.17,.10,.03,{r:.008,seg:.05,c:IRON,m:M.METAL});
+  // crooked shelf right of the chimney with pots and tins, pans hung under it
+  g.at(1.75,1.62,-2.15,0,0,-.018).box(1.5,.035,.26,{r:.009,seg:.08,c:WOOD2,m:M.PLANK,jit:.2});for(const x of[1.15,2.35])g.at(x,1.51,-2.2,.0,0,0).box(.045,.2,.16,{r:.009,c:DARK,m:M.PLANK});
+  for(let i=0;i<9;i++)can(1.13+i*.105+rr(-.012,.012),1.643-i*.0019,-2.15+rr(-.04,.04),rr(.034,.05),rr(.07,.15),CAN[(R()*5)|0]);
+  g.at(2.26,1.63,-2.14).lathe([[.001,0],[.085,0],[.09,.02],[.085,.1],[.055,.17],[.045,.175],[.04,.2],[.012,.21],[.012,.23],[.001,.232]],{n:20,sub:2,c:hex('#3f4a55'),m:M.METAL});g.at().tube([[2.33,1.68,-2.12],[2.40,1.74,-2.1],[2.42,1.80,-2.1]],u=>.018-.008*u,{n:8,rs:7,c:hex('#3f4a55'),m:M.METAL});
+  const pan=(x,y,r)=>{g.at(x,y,-2.255,Math.PI/2).lathe([[.001,.012],[r*.8,.012],[r,.05],[r*1.02,.05],[r*.84,.0],[.001,0]],{n:22,sub:2,c:IRON,m:M.METAL});g.at().tube([[x,y+r*.95,-2.22],[x,y+r+.09,-2.235],[x,y+r+.17,-2.25]],.0095,{n:6,rs:6,c:IRON,m:M.METAL})};pan(1.28,1.18,.12);pan(1.62,1.22,.095);pan(1.9,1.20,.075);
+  // two-man saw and an old map left of the chimney
+  g.at(-1.86,1.72,-2.262,0,0,.06).grid(40,3,(u,v)=>{const x=(u-.5)*1.15,tooth=v===0?-.022*Math.abs(((u*40)%2)-1):0;return[x,-.05-.045*(1-(2*u-1)**2)+v*(.10+.035*(1-(2*u-1)**2))+tooth,0]},{c:hex('#5a4a3e'),m:M.METAL});for(const s of[-1,1])g.at(-1.86+s*.585,1.76+s*.035,-2.255).log([0,-.09,0],[0,.1,0],.015,{c:DARK,rs:8});
+  g.at(-1.95,1.22,-2.262,0,0,-.03).grid(30,22,(u,v)=>[(u-.5)*.5,(v-.5)*.36,.004*Math.sin(u*7)],{m:M.SMOOTH,col:(u,v)=>{const h=fbm2(u*3.2+5,v*2.6,3)*5,l=Math.abs(h-Math.round(h))<.10,riv=Math.abs(v-.45-.12*Math.sin(u*6))<.02,e=Math.min(u,1-u,v,1-v),fold=Math.abs(u-.5)<.02||Math.abs(v-.5)<.03;let c=hex('#b39b6c');if(l)c=hex('#7a5a38');if(riv)c=hex('#5a6d72');return c.map(x=>x*(.72+.28*smooth(0,.12,e))*(fold?.8:1))}});
+  // ---- the bed: peeled poles, a sagging mattress, wool and patchwork
+  const {x:bx,w:BW,z0,z1}=BED,POLE=hex('#8a6a48');for(const [x,z,h] of[[bx-BW/2,z1,1.08],[bx+BW/2,z1,1.12],[bx-BW/2,z0,.74],[bx+BW/2,z0,.70]])g.at().log([x,0,z],[x+rr(-.02,.02),h,z+rr(-.02,.02)],.052,{c:POLE,rs:12,seg:.08,wob:.13});
+  for(const y of[.52,.76,.99])g.at().log([bx-BW/2,y,z1],[bx+BW/2,y+rr(-.03,.03),z1],.036,{c:POLE,seg:.08,wob:.14});g.at().log([bx-BW/2,.60,z0],[bx+BW/2,.58,z0],.036,{c:POLE,seg:.08,wob:.14});
+  for(const s of[-1,1])g.at().log([bx+s*BW/2,.31,z0],[bx+s*BW/2,.31,z1],.055,{c:POLE,seg:.1,wob:.1});
+  g.at(bx,.42,(z0+z1)/2).box(BW-.08,.24,z1-z0-.12,{r:.08,seg:.09,c:hex('#a39476'),m:M.WEAVE,wob:.02});
+  const duv=(lift,za,zb,hw,drop,sd,amp)=>(u,v)=>{const s=(u-.5)*2,a=Math.abs(s),z=lerp(za,zb,v)+.02*Math.sin(s*5+sd);const flat=.8;let x,y;if(a<flat){x=s/flat*hw;y=0}else{const q=(a-flat)/(1-flat);x=Math.sign(s)*(hw+.045*Math.sin(Math.min(1,q*2)*1.57));y=-drop*(1+.22*Math.sin(z*5+s*2+sd))*Math.pow(q,1.25)}
+    const puff=amp*(fbm2(x*3.6+sd,z*3.6,3)*1.9+.35*Math.sin(z*8+fbm2(x*2,z*2+sd,2)*7))-.03*Math.exp(-((x*1.7)**2+(z+.1)**2)*2);const end=smooth(0,.05,v)*smooth(1,.95,v);x+=Math.sign(s)*(a>flat?amp*.9*fbm2(z*6+sd,2,2):0);return[bx+x,.55+lift*end+puff*end+y,z]};
+  const PC=['#6d3a30','#8a7a5c','#3f4c56','#75603f','#5c4a52','#4d5a45','#9a8662','#54382c'].map(hex);const qr=rng(41),QC=Array.from({length:400},()=>PC[(qr()*8)|0]);
+  g.at().grid(60,60,duv(.08,z0+.06,z1-.62,BW/2+.01,.30,3,.055),{m:M.WEAVE,us:1.6,vs:1.5,flip:true,col:(u,v)=>{const a=u*11,b=v*11,i=(a|0)+(b|0)*12,fu=a%1,fv=b%1,seam=Math.min(fu,fv,1-fu,1-fv)<.05;if(v>.93)return hex('#a99c80');const c=((i*7)%5===0&&fu+fv>1)?QC[i+140]:QC[i];return c.map(x=>x*(seam?.6:1)*.95)}});
+  g.at().grid(56,34,duv(.125,z0+.10,z0+.78,BW/2+.03,.34,7,.05),{m:M.KNIT,us:5,vs:2,flip:true,col:(u,v)=>{const k=[[.14,'#2b3340'],[.23,'#8a6a2c'],[.32,'#74302a'],[.41,'#3d4d38']].find(q=>Math.abs(v-q[0])<.032);return k?hex(k[1]):hex('#a89a7c')}}); // an old striped trade blanket
+  for(const [x,z,ry,s] of[[bx-.25,z1-.33,.12,1],[bx+.33,z1-.30,-.22,.95]])for(const up of[1,-.5])g.at(x,.625,z,-.28,ry).grid(24,24,(u,v)=>{const a=(u-.5)*2,b=(v-.5)*2,k=Math.pow(Math.max(0,(1-a**4)*(1-b**4)),.5);return[a*.30*s*(1-.1*b*b),up*k*(.075+.03*fbm2(a*3+x,b*3,2)),b*.2*s*(1-.1*a*a)]},{m:M.WEAVE,us:1.5,vs:1,flip:up>0,col:u=>hex(Math.abs((u*16)%1-.5)<.14?'#5d6672':'#b5a88c')});
+  // ---- a crate for a nightstand, the lantern, a mug and a book
+  const lx=LAMP.x,lz=LAMP.z;for(let i=0;i<4;i++)for(const s of[-1,1])g.at(lx,.075+i*.115,lz+s*.19,0,0,rr(-.012,.012)).box(.42,.10,.018,{r:.004,c:WOOD2,m:M.PLANK,jit:.25});for(let i=0;i<4;i++)for(const s of[-1,1])g.at(lx+s*.205,.075+i*.115,lz,rr(-.01,.01)).box(.018,.10,.36,{r:.004,c:WOOD2,m:M.PLANK,jit:.25});for(let i=0;i<3;i++)g.at(lx-.14+i*.14,.482,lz,0,rr(-.02,.02)).box(.135,.022,.41,{r:.004,seg:.05,c:WOOD,m:M.PLANK,jit:.2});
+  lantern(lx,.494,lz,true);const mug=(x,y,z,c)=>{g.at(x,y,z).lathe([[.001,.008],[.036,0],[.039,.008],[.039,.08],[.036,.083],[.035,.015],[.001,.012]],{n:18,sub:2,c,m:M.METAL});g.at().tube([[x+.037,y+.065,z],[x+.066,y+.06,z],[x+.064,y+.025,z],[x+.037,y+.018,z]],.0045,{n:10,rs:5,c,m:M.METAL})};mug(lx+.12,.494,lz-.12,hex('#8b8d88'));
+  g.at(lx-.12,.506,lz-.11,0,.5).box(.11,.026,.16,{r:.003,c:hex('#4a3527'),m:M.WEAVE});
+  // ---- worn leather chair, a hide thrown over it
+  {const {x:cx,z:cz}=CHAIR,yaw=Math.PI-.62,c=Math.cos(yaw),s=Math.sin(yaw),P=(x,y,z,rx=0,rz=0)=>g.at(cx+x*c+z*s,y,cz-x*s+z*c,rx,yaw,rz),o={c:hex('#5a3a26'),m:M.SMOOTH,seg:.05,jit:.06,us:2.2};
+    P(0,.26,0,0,.012).box(.72,.18,.70,{...o,r:.05,wob:.02});P(0,.40,.04).box(.52,.14,.60,{...o,r:.065,wob:.035});P(0,.72,-.29,-.22,.02).box(.70,.72,.18,{...o,r:.085,wob:.035});for(const q of[-1,1]){P(q*.34,.44,.02,0,q*.03).box(.14,.36,.68,{...o,r:.065,wob:.028});for(const z of[-.28,.28])P(q*.28,.08,z).box(.05,.17,.05,{c:DARK,m:M.PLANK})}
+    const cv=new T.CatmullRomCurve3([[0,1.09,-.42],[0,1.10,-.32],[0,.85,-.185],[0,.56,-.09],[0,.51,.1],[0,.495,.33],[0,.40,.37]].map(q=>new T.Vector3(...q)));P(0,0,0);for(const f of[false,true])g.grid(26,46,(u,v)=>{const p=cv.getPoint(v),a=(u-.5)*2,w=.25+.05*Math.sin(v*9+1)+.05*noise2(v*7,u*2+3),k=Math.sqrt(Math.max(0,1-a**4));return[a*w+.02*Math.sin(v*5),p.y+.026*k+.01*fbm2(u*9,v*20,2),p.z+(v<.55?.035:0)*k]},{m:M.SHAG,us:1.2,vs:2.6,flip:f,col:(u,v)=>{const k=smooth(.0,.32,Math.abs(u-.5));return[lerp(.12,.42,k),lerp(.075,.31,k),lerp(.04,.20,k)]}})}
+  // elk hide on the floor in front of the fire
+  {const lob=a=>{const L=(c,w,h)=>h*Math.exp(-((((a-c+Math.PI*3)%6.28318-Math.PI)/w)**2));return 1+L(.62,.17,.42)+L(2.5,.17,.42)+L(3.75,.17,.38)+L(5.65,.17,.38)+L(Math.PI,.22,.42)+L(0,.10,.2)+.05*noise2(Math.cos(a)*4+7,Math.sin(a)*4)};
+    g.at(-.18,.004,-.38,0,.12).grid(26,110,(u,v)=>{const a=v*6.28318,k=lob(a)*u,e=Math.sqrt(Math.max(0,1-u**8));return[Math.cos(a)*.82*k,(.02+.008*fbm2(Math.cos(a)*k*6,Math.sin(a)*k*6,2))*e+.001,Math.sin(a)*.62*k]},{m:M.SHAG,us:2,vs:6,flip:true,col:(u,v)=>{const a=v*6.28318,sp=Math.exp(-((Math.sin(a)*u*3.2)**2)),n=.5+.5*fbm2(Math.cos(a)*u*3+4,Math.sin(a)*u*3,3),e=smooth(.72,1,u);return[lerp(lerp(.33,.10,sp),.44,e*.7)*(.7+.5*n),lerp(lerp(.21,.06,sp),.33,e*.7)*(.7+.5*n),lerp(lerp(.115,.032,sp),.22,e*.7)*(.7+.5*n)]}})}
+  // ---- table in the front corner: coffee pot, cards, a knife and a candle end
+  {const tx=2.08,tz=1.80;for(let i=0;i<4;i++)g.at(tx,.74+rr(-.003,.003),tz-.31+i*.205,0,rr(-.01,.01)).box(.86,.036,.2,{r:.009,seg:.06,c:WOOD2,m:M.PLANK,jit:.22});for(const a of[-1,1])for(const b of[-1,1])g.at().log([tx+a*.37,0,tz+b*.32],[tx+a*.34,.73,tz+b*.29],.034,{c:POLE,rs:9,wob:.14});
+    g.at(tx+.2,.76,tz+.16).lathe([[.001,0],[.075,0],[.078,.015],[.058,.17],[.054,.175],[.05,.19],[.012,.205],[.012,.225],[.001,.227]],{n:20,sub:2,c:hex('#46525c'),m:M.METAL});g.at().tube([[tx+.13,.80,tz+.14],[tx+.09,.86,tz+.12],[tx+.075,.92,tz+.115]],u=>.015-.006*u,{n:8,rs:7,c:hex('#46525c'),m:M.METAL});g.at().tube([[tx+.255,.925,tz+.18],[tx+.32,.92,tz+.2],[tx+.33,.84,tz+.205],[tx+.272,.80,tz+.185]],.007,{n:12,rs:6,c:hex('#46525c'),m:M.METAL});
+    mug(tx-.16,.76,tz+.1,hex('#6e7a80'));mug(tx-.02,.76,tz-.2,hex('#8b8d88'));for(let i=0;i<9;i++)g.at(tx-.2+rr(-.1,.14),.7605+i*.0009,tz-.13+rr(-.09,.09),0,rr(-1.5,1.5)).box(.058,.0012,.085,{r:0,seg:1,c:hex('#b3a37e'),m:M.SMOOTH});
+    g.at(tx+.06,.76,tz-.02).lathe([[.001,.05],[.016,.046],[.02,.02],[.034,.004],[.045,.0]],{n:12,c:hex('#c9b994'),m:M.SMOOTH});
+    g.at().log([1.52,0,1.35],[1.52,.44,1.35],.15,{c:hex('#5b4a38'),rs:16,seg:.09,wob:.12,capc:hex('#8f7655')})}
+  // trunk and rope in the other corner
+  g.at(-2.16,.24,1.98,0,.05).box(.74,.42,.44,{r:.015,seg:.08,c:hex('#5e4a36'),m:M.PLANK,jit:.1});g.at(-2.16,.465,1.98,0,.05).box(.77,.07,.47,{r:.03,seg:.08,c:hex('#554230'),m:M.PLANK});for(const x of[-.27,.27])g.at(-2.16+x,.26,1.98,0,.05).box(.035,.5,.485,{r:.004,seg:.1,c:RUST,m:M.METAL});g.at(-2.16,.40,1.735,0,.05).box(.07,.09,.02,{r:.005,c:RUST,m:M.METAL});
+  {const p=[];for(let i=0;i<=70;i++){const a=i/70*6.283*5;p.push([-2.12+Math.cos(a)*(.13+.006*i/14),.515+i*.0011,1.98+Math.sin(a)*(.13+.006*i/14)])}g.at().tube(p,.0115,{n:150,rs:5,c:hex('#8d7850'),m:M.KNIT,us:8})}
+  // snowshoes and a fishing rod on the left wall
+  for(const [z,t] of[[.42,.10],[.74,-.08]]){const X=-2.545,cy=1.52,pt=(a,b)=>{const c=Math.cos(t),s=Math.sin(t);return[X,cy+b*c-a*s,z+a*c+b*s]};const rim=[];for(let i=0;i<16;i++){const a=i/16*6.283,b=Math.cos(a),w=Math.sin(a)*.115*(b<-.3?1-(-b-.3)*1.15:1);rim.push(pt(w,b*.36))}g.at().tube(rim,.0095,{n:44,rs:6,closed:true,c:hex('#8a6a42'),m:M.PLANK});g.tube([pt(-.005,-.34),pt(-.004,-.46),pt(0,-.56)],.009,{n:6,rs:6,c:hex('#8a6a42'),m:M.PLANK});for(const b of[-.12,.14])g.log(pt(-.108,b),pt(.108,b),.008,{c:hex('#8a6a42'),rs:6,m:M.PLANK});
+    for(let i=-7;i<=7;i++)for(const d of[-1,1]){const seg=[];for(let q=0;q<=30;q++){const y=-.33+.66*q/30,x=i*.042+d*(y)*.55,lim=.108*Math.sqrt(Math.max(0,1-(y/.36)**2))*(y<-.11?1-(-y/.36-.3)*1.1:1);if(Math.abs(x)<lim)seg.push([x,y])}if(seg.length>1){const a=seg[0],b=seg.at(-1);g.log(pt(...a),pt(...b),.0022,{c:hex('#a08a5e'),rs:4,seg:1,m:M.SMOOTH})}}}
+  g.at().tube([[-2.5,.02,1.36],[-2.52,1.2,1.33],[-2.54,2.3,1.27]],u=>.011*(1-u*.8)+.0015,{n:16,rs:6,c:hex('#7a5a34'),m:M.PLANK});g.at(-2.47,.46,1.355,0,0,Math.PI/2).lathe([[.001,.02],[.04,.02],[.042,.012],[.03,.0],[.042,-.012],[.04,-.02],[.001,-.02]],{n:14,c:IRON,m:M.METAL});
+  // shelf over the trunk: books gone soft, a jar of nails
+  g.at(-2.42,1.16,1.86,0,0,.0).box(.24,.03,.78,{r:.008,seg:.08,c:WOOD2,m:M.PLANK});{let z=1.52;for(let i=0;i<9;i++){const w=rr(.02,.045),h=rr(.15,.22);g.at(-2.43,1.176+h/2,z+w/2,i===8?.25:rr(-.02,.03)).box(.14,h,w-.002,{r:.004,seg:.08,c:['#4f3024','#37404a','#5f5136','#3f4a38','#6e6048'].map(hex)[(R()*5)|0],m:M.WEAVE,jit:.2});z+=w}}can(-2.42,1.175,2.12,.045,.12,CAN[3]);
+  // pegs by the door, and a board for wet boots
+  for(const [y,w,xs] of[[PEGS.y+.21,.54,[-.2,.0,.2]],[PEGS.y-.06,.30,[0]]]){g.at(PEGS.x,y,PEGS.z,0,0,.014).box(w,.10,.032,{r:.008,seg:.07,c:DARK,m:M.PLANK,jit:.1});for(const x of xs)g.at().tube([[PEGS.x+x,y-.01,PEGS.z-.01],[PEGS.x+x,y,PEGS.z-.06],[PEGS.x+x+.008,y+.035,PEGS.z-.09]],u=>.012-.005*u,{n:8,rs:7,c:hex('#a8977a'),m:M.SMOOTH})}
+  g.at(PEGS.x+.02,.016,2.1,0,.02).box(.56,.022,.30,{r:.006,seg:.07,c:WOOD2,m:M.PLANK,jit:.2});
+  // dry kindling in a dented bucket
+  g.at(-1.98,0,-1.48).lathe([[.001,.01],[.12,.01],[.155,.26],[.162,.265],[.15,.26],[.115,.03],[.001,.03]],{n:20,sub:2,c:hex('#4a4a48'),m:M.METAL});for(let i=0;i<16;i++){const a=rr(0,6.28),r=rr(0,.09);g.at().log([-1.98+Math.cos(a)*r*.6,.04,-1.48+Math.sin(a)*r*.6],[-1.98+Math.cos(a)*(r+.06),rr(.32,.46),-1.48+Math.sin(a)*(r+.06)],rr(.006,.012),{c:hex('#8a6f4c'),rs:5,seg:.2,jit:.3})}
+}
