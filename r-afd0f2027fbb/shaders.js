@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import {FIRE,LAMP,MOON,MOONL,ROOF} from './layout.js';
 const v3=(a)=>`vec3(${a.map(x=>x.toFixed(4)).join(',')})`;
 // one set of dials shared by everything in the scene
-export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uCube:{value:null},uPx:{value:800}};
+export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uFold:{value:0},uCube:{value:null},uPx:{value:800}};
 export const COMMON=/*glsl*/`
 precision highp float;precision highp sampler2DArray;
 uniform float uTime,uFire,uLamp,uExpo,uCoal,uDawn;uniform vec3 uHead;
@@ -153,15 +153,17 @@ export const shadow=()=>mk({transparent:true,depthWrite:false,polygonOffset:true
 export const fade=()=>new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0}},vertexShader:`void main(){gl_Position=vec4(position.xy*2.,0.,1.);}`,fragmentShader:`uniform float a;void main(){gl_FragColor=vec4(0.,0.,0.,a);}`});
 // bed furs: the same light as the room, grown into hair in layers
 export const pelt=()=>mk({alphaToCoverage:true,side:T.DoubleSide,vertexShader:/*glsl*/`
-attribute vec4 tint,bake;attribute float shell;varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
-void main(){float len=tint.a*1.02*.050;float h=shell;vec3 N=normalize(normal);vec3 lay=vec3(.25*sin(position.z*9.+position.x*4.),-.55,-.75+.4*sin(position.x*7.));lay-=N*dot(lay,N);vec3 p=position+N*len*h*(1.-.30*h)+lay*len*h*h*.62;vP=p;vN=N;vC=tint.rgb*tint.rgb;vU=uv;vH=h;vL=tint.a;vB=pow(bake,vec4(2.5))*vec4(6.,6.,3.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+attribute vec4 tint,bake;attribute float shell;uniform float uFold;varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
+// the same sum as fold() in bed.js
+vec3 fold(vec3 p){float s=smoothstep(-.85,.02,p.z),w=mix(1.,.62,clamp((p.x-1.24)/1.3,0.,1.)),b=s*smoothstep(.38,.70,p.y);p.z-=uFold*s*w;p.y+=uFold*b*(.15+.035*sin(p.z*31.+p.x*6.));return p;}
+void main(){float len=tint.a*1.02*.050;float h=shell;vec3 N=normalize(normal);vec3 lay=vec3(.25*sin(position.z*9.+position.x*4.),-.55,-.75+.4*sin(position.x*7.));lay-=N*dot(lay,N);vec3 p=(uFold>0.?fold(position):position)+N*len*h*(1.-.30*h)+lay*len*h*h*.62;vP=p;vN=N;vC=tint.rgb*tint.rgb;vU=uv;vH=h;vL=tint.a;vB=pow(bake,vec4(2.5))*vec4(6.,6.,3.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:COMMON+/*glsl*/`varying vec3 vP,vN,vC;varying vec2 vU;varying vec4 vB;varying float vH,vL;
 void main(){float d=length(cameraPosition-vP);float tuft=vn(vU*vec2(26.,19.))*.6+vn(vU*vec2(63.,47.)+4.)*.4;float a=1.,n=1.;if(vH>0.){vec2 g=vU*300.;float c=h12(floor(g)),c2=h12(floor(g*.37)+9.);n=c*.6+c2*.4;vec2 f=fract(g)-.5;float th=n*.75+tuft*.62-vH-dot(f,f)*.8*vH*smoothstep(3.,.8,d);a=smoothstep(-.02,.15,th);if(a<.05)discard;}
  vec3 N=normalize(vN),V=normalize(cameraPosition-vP),Lf=normalize(FIREP-vP),Ll=normalize(LAMPP-vP);vec3 q=vec3(tuft-.5,0.,vn(vU*31.+7.)-.5)*.9;
  float f=max(vB.x*(1.+dot(q,Lf)),0.)*uFire+.012*vB.w*uFire,l=max(vB.y*(1.+dot(q,Ll)),0.)*uLamp,k=vB.z*(1.+uDawn*9.)+uDawn*.05*vB.w;vec3 L=FIREC*f+LAMPC*l+MOONC*k;
  vec3 alb=vC*mix(.30,1.32,vH)*(.72+.55*n)*(.75+.5*tuft);float rim=pow(1.-abs(dot(N,V)),2.5);vec3 col=alb*L*(1.+rim*.8)+L*rim*.018*vH;${end('a')}}`});
 export const plaque=()=>mk({uniforms:{uMap:{value:null}},vertexShader:`varying vec3 vP,vN;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vU=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:COMMON+MOVING+`uniform sampler2D uMap;varying vec3 vP,vN;varying vec2 vU;void main(){vec3 t=texture2D(uMap,vU).rgb;vec3 col=t*t*moving(vP,normalize(vN),.4);${end()}}`});
-export const kibble=()=>mk({vertexShader:`varying vec3 vP,vN;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:COMMON+MOVING+`varying vec3 vP,vN;void main(){vec3 col=vec3(.17,.09,.042)*moving(vP,normalize(vN),.4);${end()}}`});
+export const kibble=()=>mk({uniforms:{uWet:{value:0}},vertexShader:`attribute vec3 tone;varying vec3 vP,vN,vT,vO;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vO=position;vT=tone;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:COMMON+MOVING+`uniform float uWet;varying vec3 vP,vN,vT,vO;void main(){vec3 N=normalize(vN);float n=vn(vO.xy*420.+vO.z*300.)*.6+vn(vO.zy*900.)*.4;vec3 L=moving(vP,N,.35);vec3 col=vT*(.72+.55*n)*L*mix(.45,1.,smoothstep(-.7,.5,N.y));vec3 H=normalize(normalize(LAMPP-vP)+normalize(cameraPosition-vP));col+=L*uWet*pow(max(dot(N,H),0.),22.)*.16;${end()}}`});
 
 // a curl of steam, or a wisp of smoke from a wick
 export const steam=()=>mk({transparent:true,depthWrite:false,uniforms:{uFrom:{value:new T.Vector3()},uAmt:{value:0},uBig:{value:1}},vertexShader:/*glsl*/`
