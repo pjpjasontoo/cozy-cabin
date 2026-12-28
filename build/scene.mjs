@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Mesh,M,hex} from './geo.mjs';
-import {rng,fbm2,noise2,ground,pathPoint,WINDOWS,DOOR,FIRE,LAMP,BED,CHAIR,PEGS,PILE,ROOF,STOVE,BEDDOG,BOWL,SACK,roofAt,inside,smooth,lerp,clamp,trees} from '../site/layout.js';
+import {rng,fbm2,noise2,ground,pathPoint,WINDOWS,DOOR,FIRE,LAMP,BED,CHAIR,PEGS,PILE,ROOF,STOVE,BEDDOG,BOWL,SACK,RADIO,roofAt,inside,smooth,lerp,clamp,trees} from '../site/layout.js';
 const R=rng(11),rr=(a,b)=>a+(b-a)*R();
 const WOOD=hex('#8f7152'),WOOD2=hex('#7a5f45'),DARK=hex('#574230'),LOGC=hex('#8b6d4e'),IRON=[.045,.042,.04],RUST=hex('#5a3522');
 export function cabin(){const g=new Mesh(),TOP=ROOF.top,SL=ROOF.s;
@@ -107,7 +107,7 @@ export function cabin(){const g=new Mesh(),TOP=ROOF.top,SL=ROOF.s;
   let prev=null;for(let i=0;i<7;i++){const t=.2+i*.11,[x,z]=pathPoint(t),[x2,z2]=pathPoint(t+.01),L=Math.hypot(x2-x,z2-z),nx=(z2-z)/L,nz=-(x2-x)/L,px=x+nx*1.5,pz=z+nz*1.5,y=ground(px,pz);
     g.at().log([px,y-.2,pz],[px+rr(-.03,.03),y+.72,pz],.055,{c:hex('#5f4430'),rs:9});g.at(px,y+.75,pz).ball(.085,.055,.085,{sub:8,c:[.86,.9,.97],m:M.SNOW});
     if(prev)for(const h of[.3,.58]){const a=[prev[0],prev[1]+h,prev[2]],b=[px,y+h,pz];g.at().log(a,b,.034,{c:hex('#5f4430'),rs:8,seg:.25});g.log([a[0],a[1]+.035,a[2]],[b[0],b[1]+.035,b[2]],.028,{c:[.86,.9,.97],m:M.SNOW,capc:[.86,.9,.97],rs:7,seg:.25,wob:.3})}prev=[px,y,pz]}
-  stove(g);console.log('quilt faces',quilt(g)>0?'up':'DOWN');sag(g);age(g,fx);return g}
+  stove(g);console.log('quilt faces',quilt(g)>0?'up':'DOWN');wireless(g);sag(g);age(g,fx);return g}
 
 // The door is separate because it swings. Modelled shut, in place.
 export function door(){const g=new Mesh(),w=DOOR.w-.012,h=DOOR.h-.02;const C=hex('#6f5943');
@@ -284,6 +284,17 @@ function furnish(g,fx,R,rr){const CAN=['#7a6a55','#5d6a60','#7c4a36','#8a8068','
 }
 
 // ---- the bed furs: thick pelts sewn together, with a pale sheepskin turned back under your chin. The page grows the hair.
+// a cathedral wireless from the thirties, on the sill of the big window. The page lights its dial.
+function wireless(g){const {x,y,z,yaw}=RADIO,n0=g.count,W=.128,D=.078,H=.165,A=.135,WD=hex('#6a4226'),WL=hex('#8a5c36'),top=q=>H+A*Math.pow(Math.max(0,1-Math.abs(q)**2.3),.55),at=(a=0,b=0,c=0)=>g.at(a,b,c);
+  at(0,.012,0).box(W*2+.026,.024,D*2+.022,{r:.006,seg:.03,c:WD,m:M.PLANK});
+  const out=(u,k=1)=>{const L=[H-.02,.42,H-.02],t=u*(L[0]+L[1]+L[2]);if(t<L[0])return[-W*k,.02+t];if(t>L[0]+L[1])return[W*k,.02+(L[0]+L[1]+L[2]-t)];const a=Math.PI*(1-(t-L[0])/L[1]);return[W*k*Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.8),H+A*k*Math.pow(Math.sin(a),.8)]};
+  at().grid(60,8,(u,v)=>{const p=out(u);return[p[0],p[1],D-v*2*D]},{m:M.PLANK,us:.5,vs:.3,c:WL,flip:false});at().grid(60,8,(u,v)=>{const p=out(u,.97);return[p[0],p[1],D-v*2*D]},{m:M.PLANK,us:.5,vs:.3,c:WD,flip:true});
+  for(const [s,f] of[[D-.003,false],[-D+.003,true]])at().grid(30,22,(u,v)=>{const q=(u-.5)*1.99;return[q*W,.02+v*(top(q)-.024),s]},{m:M.PLANK,us:.4,vs:.5,c:s>0?WL:WD,flip:f});
+  at().tube(Array.from({length:15},(_,i)=>{const p=out(i/14,.985);return[p[0],p[1],D+.001]}),.0058,{n:60,rs:7,c:WD,m:M.PLANK});
+  const gx=q=>.082*q,gt=q=>.148+.112*Math.pow(Math.max(0,1-Math.abs(q)**2.2),.55);at().grid(24,18,(u,v)=>{const q=(u-.5)*1.98;return[gx(q),.138+v*(gt(q)-.138),D-.0005]},{m:M.WEAVE,us:.12,vs:.12,c:hex('#a48a58')});
+  for(const q of[-.55,0,.55])at().tube([[gx(q),.138,D+.002],[gx(q)*.93,(.138+gt(q))/2,D+.0045],[gx(q)*.55,gt(q)-.002,D+.002]],.0038,{n:12,rs:6,c:WD,m:M.PLANK});at().tube([-1,-.8,-.4,0,.4,.8,1].map(q=>[gx(q),gt(q),D+.002]),.0042,{n:40,rs:6,c:WD,m:M.PLANK});at(0,.136,D+.001).box(.17,.008,.008,{r:.003,seg:.03,c:WD,m:M.PLANK});
+  at(0,.082,D+.0015).box(.124,.060,.007,{r:.003,seg:.02,c:hex('#a07c3c'),m:M.METAL});for(const [q,r] of[[-.082,.0115],[0,.0145],[.082,.0115]])g.at(q,.040,D,Math.PI/2).lathe([[.001,.019],[r*.8,.019],[r,.016],[r*1.06,.002],[r*1.15,0]],{n:16,sub:1,c:hex('#2c1a10'),m:M.SMOOTH});
+  const c=Math.cos(yaw),s=Math.sin(yaw);for(let i=n0;i<g.count;i++){const k=i*3,[a,b,d]=g.p.slice(k,k+3),[e,f,h]=g.n.slice(k,k+3);g.p[k]=x+a*c+d*s;g.p[k+1]=y+b;g.p[k+2]=z-a*s+d*c;g.n[k]=e*c+h*s;g.n[k+1]=f;g.n[k+2]=-e*s+h*c}}
 // a patchwork quilt, much mended, folded over the foot of the bed
 function quilt(g){const {x:bx,w:BW,z0}=BED,PC=['#7d3f33','#93835f','#46545f','#8a6d3e','#66504f','#55634b','#a8946c','#5d3d2f','#6f7a80'].map(hex),q=rng(63),A=Array.from({length:300},()=>PC[(q()*9)|0]),L=.92,hw=BW/2+.03;
   g.at().grid(112,66,(u,v)=>{const q0=(u-.5)*2,a=Math.abs(q0),sg=Math.sign(q0),f=.72,sv=v*L,top=.42;let x,dy=0;if(a<f)x=q0/f*hw;else{const t=(a-f)/(1-f);x=sg*(hw+.065*Math.sin(Math.min(1,t*1.8)*1.57)+.012*Math.sin(v*23)*t);dy=.27*Math.pow(t,1.25)*(1+.12*Math.sin(v*9+sg))}
