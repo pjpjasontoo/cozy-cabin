@@ -1,5 +1,5 @@
 import * as T from './lib/three.module.js';
-import {BONES,EYE,NOSE} from './dogrig.js';import {fur,eye,shadow} from './shaders.js';import {DOGSPOT,floorAt,clamp,lerp,smooth,inside} from './layout.js';
+import {BONES,EYE,NOSE} from './dogrig.js';import {fur,eye,shadow} from './shaders.js';import {DOGSPOT,BOWL,BEDDOG,floorAt,clamp,lerp,smooth,inside} from './layout.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ID=Object.fromEntries(BONES.map((b,i)=>[b[0],i])),REST=BONES.map(b=>V(...b[2]));
 const X=V(1,0,0),qx=a=>new T.Quaternion().setFromAxisAngle(X,a),eul=(p,y,r)=>new T.Quaternion().setFromEuler(new T.Euler(p,y,r,'YXZ'));
 const mv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -15,10 +15,12 @@ export class Dog{
     ball(EYE,[.0118,.0118,.0118],0);ball([-EYE[0],EYE[1],EYE[2]],[.0118,.0118,.0118],0);ball(NOSE,[.0165,.0125,.012],1);
     const eg=new T.BufferGeometry();const f=(n,a,s)=>eg.setAttribute(n,new T.Float32BufferAttribute(a,s));f('position',P,3);f('normal',N,3);f('loc',L,3);f('kind',K,1);f('skinWeight',W,4);eg.setAttribute('skinIndex',new T.Uint16BufferAttribute(S,4));eg.setIndex(I);this.em=eye();const e=new T.SkinnedMesh(eg,this.em);e.frustumCulled=false;e.bind(sk,m.bindMatrix);this.g.add(e);
     this.sh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadow());this.sh.renderOrder=2;this.g.add(this.sh);
-    this.pos=V(6.9,0,6.2);this.yaw=-2.3;this.speed=0;this.ph=0;this.lie=0;this.headDown=0;this.open=1;this.look=V(0,0,0);this.lookYaw=0;this.lookP=0;this.state='follow';this.t=0;this.wag=.5;this.snow=1;this.br=0;this.turn=0;this.on={};this.blink=0;this.y=0}
+    this.pos=V(6.9,0,6.2);this.yaw=-2.3;this.speed=0;this.ph=0;this.lie=0;this.headDown=0;this.open=1;this.look=V(0,0,0);this.lookYaw=0;this.lookP=0;this.state='follow';this.t=0;this.wag=.5;this.snow=1;this.br=0;this.turn=0;this.on={};this.blink=0;this.y=0;this.food=0;this.eat=0;this.call=false;this.h=null;this.pitch=0;this.crouch=0;this.away=0}
   // --- decide where to go
   think(dt,pl,doorOpen,T_){const p=this.pos;let goal=null,face=null;this.t+=dt;const plIn=inside(pl.x,pl.z)&&pl.z<1.75,me=inside(p.x,p.z);
     const dP=Math.hypot(pl.x-p.x,pl.z-p.z);
+    if((this.food>.05||this.call)&&(this.state==='lie'||this.state==='circle')){this.dest=this.food>.05?'bowl':'bed';this.state='getup';this.t=0}
+    if(this.state!=='eat')this.eat=Math.max(0,this.eat-dt*1.6);
     if(this.state==='follow'){
       if(plIn||me){this.state='comein';this.wp=[[0,3.5],[0,2.7],[.02,1.5],[-.02,.95],[.25,.1],[DOGSPOT.x,DOGSPOT.z]];if(me)this.wp.splice(0,3)}
       else{const a=pl.yaw+1.15,ox=pl.x+Math.sin(a)*.95,oz=pl.z+Math.cos(a)*.95;const q=pl.z<4.6&&Math.abs(pl.x)<1.2?[.62,3.95]:[ox,oz];const d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d>(this.speed>.05?.18:.75))goal=q;else face=[pl.x,pl.z]}}
@@ -28,34 +30,47 @@ export class Dog{
       const r=1.55*dt;this.turned+=r;this.yaw+=r;this.turn=1;this.speed=lerp(this.speed,.34,dt*4);p.x+=Math.sin(this.yaw)*this.speed*dt*.8;p.z+=Math.cos(this.yaw)*this.speed*dt*.8;
       const end=Math.abs(((this.yaw-DOGSPOT.yaw+Math.PI)%6.28318+6.28318)%6.28318-Math.PI)<.07;if(this.turned>6.4&&end){this.state='lie';this.t=0;this.on.settle?.()}return}
     else if(this.state==='lie'){this.speed=lerp(this.speed,0,dt*5);p.x=lerp(p.x,DOGSPOT.x,dt*.8);p.z=lerp(p.z,DOGSPOT.z,dt*.8);if(this.t>.5)this.lie=Math.min(1,this.lie+dt/2.3);return}
+    else if(this.state==='getup'){this.speed=lerp(this.speed,0,dt*6);this.turn*=.95;if(this.t>.35)this.lie=Math.max(0,this.lie-dt/1.7);if(this.lie<=0&&this.t>.6){if(this.dest==='bed'){this.state='tobed';this.wp=[[.30,-.52],[.72,-.68]]}else{this.state='tobowl';this.wp=[[.22,.05],[.52,.85],[BOWL.x,BOWL.z-.47]]}}return}
+    else if(this.state==='tobed'){goal=this.wp[0];if(Math.hypot(goal[0]-p.x,goal[1]-p.z)<.12){this.wp.shift();if(!this.wp.length){this.state='aim';this.t=0;this.leap=[.74,-.68,0,BEDDOG.x-.12,BEDDOG.z+.05,BEDDOG.y];this.next='bedcircle';return}goal=this.wp[0]}}
+    else if(this.state==='aim'){// square up, gather, then leap
+      const q=this.leap;this.speed=lerp(this.speed,0,dt*7);let a=Math.atan2(q[3]-p.x,q[4]-p.z)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;this.yaw+=clamp(a*4,-2.4,2.4)*dt;this.turn=lerp(this.turn,clamp(a,-1,1),dt*4);if(Math.abs(a)>.12)this.t=0;else{p.x=lerp(p.x,q[0],dt*3);p.z=lerp(p.z,q[1],dt*3);this.crouch=smooth(.05,.45,this.t)}if(this.t>.55){this.state='leap';this.t=0;this.from=[p.x,p.z,this.y];this.on.leap?.()}return}
+    else if(this.state==='leap'){const q=this.leap,f=this.from,k=clamp(this.t/.52),up=q[5]>f[2];p.x=lerp(f[0],q[3],k);p.z=lerp(f[1],q[4],k);this.h=lerp(f[2],q[5],up?smooth(0,.8,k):k*k)+(up?.20:.12)*Math.sin(k*Math.PI);this.pitch=(up?.62:.12)*Math.cos(k*2.6)*Math.sin(Math.min(1,k*3)*1.57)*(1-smooth(.8,1,k));this.crouch=Math.max(0,1-k*5)+.8*smooth(.8,1,k);if(k>=1){this.pitch=0;this.state='land';this.t=0;this.h=q[5]<.1?null:q[5];this.on.land?.(q[5]>.1)}return}
+    else if(this.state==='land'){this.crouch=.8*(1-smooth(0,.4,this.t));if(this.t>.55){this.crouch=0;this.t=0;this.turned=0;if(this.next==='bedcircle')this.state='bedcircle';else if(this.food>.05){this.state='tobowl';this.wp=[[.50,.0],[.52,.85],[BOWL.x,BOWL.z-.47]]}else{this.state='comein';this.wp=[[.3,-.55],[DOGSPOT.x,DOGSPOT.z]]}}return}
+    else if(this.state==='bedcircle'){const r=1.7*dt;this.turned+=r;this.yaw+=r;this.turn=1;this.speed=lerp(this.speed,.2,dt*4);p.x=lerp(p.x+Math.sin(this.yaw)*.12*dt,BEDDOG.x,dt*1.2);p.z=lerp(p.z+Math.cos(this.yaw)*.12*dt,BEDDOG.z,dt*1.2);const end=Math.abs(((this.yaw-BEDDOG.yaw+Math.PI)%6.28318+6.28318)%6.28318-Math.PI)<.07;if(this.turned>5&&end){this.state='bedlie';this.t=0;this.sighed=0;this.away=0;this.on.settle?.()}return}
+    else if(this.state==='bedlie'){this.speed=lerp(this.speed,0,dt*5);this.turn*=.95;p.x=lerp(p.x,BEDDOG.x,dt*.8);p.z=lerp(p.z,BEDDOG.z,dt*.8);if(this.t>.4)this.lie=Math.min(1,this.lie+dt/2.1);this.away=this.call?0:this.away+dt;if(this.food>.05&&this.lie>=1||this.away>9){this.state='bedup';this.t=0}return}
+    else if(this.state==='bedup'){if(this.t>.3)this.lie=Math.max(0,this.lie-dt/1.6);if(this.lie<=0){this.state='aim';this.t=0;this.leap=[1.52,-.72,BEDDOG.y,.62,-.66,.02];this.next='down'}return}
+    else if(this.state==='tobowl'){goal=this.wp[0];if(Math.hypot(goal[0]-p.x,goal[1]-p.z)<.13){this.wp.shift();if(!this.wp.length){this.state='eat';this.t=0;this.chewT=0;return}goal=this.wp[0]}}
+    else if(this.state==='eat'){this.speed=lerp(this.speed,0,dt*7);let a=Math.atan2(BOWL.x-p.x,BOWL.z-p.z)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;this.yaw+=clamp(a*3,-1.8,1.8)*dt;this.turn=lerp(this.turn,clamp(a,-1,1),dt*4);p.x=lerp(p.x,BOWL.x,dt*2);p.z=lerp(p.z,BOWL.z-.47,dt*2);
+      if(this.food>0){if(Math.abs(a)<.15)this.eat=Math.min(1,this.eat+dt*1.3);if(this.eat>.9){this.food=Math.max(0,this.food-dt/11);this.chewT-=dt;if(this.chewT<0){this.chewT=.34+Math.random()*.16;this.on.chew?.()}}this.t=0}
+      else{if(this.t>.9)this.eat=Math.max(0,this.eat-dt*1.3);if(this.t>2.6){this.state='comein';this.wp=[[.50,.85],[.2,.15],[DOGSPOT.x,DOGSPOT.z]];this.sighed=0}}return}
     let want=0;if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;const r=clamp(a*4,-2.6,2.6);this.yaw+=r*dt;this.turn=clamp(r/2.6,-1,1);want=clamp(d*1.5,.35,dP>3.5&&!me?2.2:me?.75:1.35)*clamp(1.15-Math.abs(a)*.75,.12,1)}
     else{this.turn*=.95;if(face){let a=Math.atan2(face[0]-p.x,face[1]-p.z)-this.yaw;a=((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;if(Math.abs(a)>.9){const r=clamp(a,-1,1)*1.2;this.yaw+=r*dt;this.turn=r;want=.12}}}
     this.speed=lerp(this.speed,want,Math.min(1,dt*3.5));p.x+=Math.sin(this.yaw)*this.speed*dt;p.z+=Math.cos(this.yaw)*this.speed*dt}
-  update(dt,time,pl,doorOpen,hands){this.think(dt,pl,doorOpen,time);
-    this.y=lerp(this.y,floorAt(this.pos.x,this.pos.z)+(inside(this.pos.x,this.pos.z)&&this.pos.z<.3?.02:0),Math.min(1,dt*9));this.g.position.set(this.pos.x,this.y,this.pos.z);this.mat.uniforms.uGround.value=this.y;this.g.rotation.y=this.yaw;
+  update(dt,time,pl,doorOpen,hands){this.think(dt,pl,doorOpen,time);this.lying=this.state==='lie'||this.state==='bedlie';
+    if(this.h!=null)this.y=this.h;else this.y=lerp(this.y,floorAt(this.pos.x,this.pos.z)+(inside(this.pos.x,this.pos.z)&&this.pos.z<.3?.02:0),Math.min(1,dt*9));this.g.position.set(this.pos.x,this.y,this.pos.z);this.mat.uniforms.uGround.value=this.y;this.g.rotation.set(-(this.pitch||0),this.yaw,0,'YXZ');
     const L=smooth(0,1,this.lie),Lf=smooth(0,.7,this.lie),Lh=smooth(.25,1,this.lie),sp=this.speed;
     // attention: look at you, then drift off
     const kT=this.state==='shake'?this.t-.55:9,env=(a,b)=>smooth(a,a+.2,kT)*(1-smooth(b-.35,b,kT)),aH=env(0,1.55),aC=env(.1,1.7),aP=env(.25,1.9),phS=time*33;const outside=!inside(this.pos.x,this.pos.z);this.snow=this.state==='shake'?lerp(1,.10,smooth(0,1.5,kT)):this.shook?Math.max(0,this.snow-dt*.004):1;this.mat.uniforms.uSnow.value=this.snow;const head=this.headW||V(0,1,0);const near=Math.hypot(pl.x-head.x,pl.z-head.z);let pet=false;for(const h of hands)if(h.distanceTo(head)<.24||h.distanceTo(this.g.position.clone().add(V(0,.25,0)))<.3)pet=true;
-    if(pet){this.petT=2.5}this.petT=Math.max(0,(this.petT||0)-dt);const sleepy=this.state==='lie'&&this.t>11&&!this.petT;const dozing=this.state==='lie'&&this.t>26&&!this.petT;
+    if(pet){this.petT=2.5}this.petT=Math.max(0,(this.petT||0)-dt);const sleepy=this.lying&&this.t>11&&!this.petT;const dozing=this.lying&&this.t>26&&!this.petT;
     if(this.petT>0&&this.t>12)this.t=12;
     if(sleepy&&!this.sighed){this.sighed=1;this.on.sigh?.()}
     this.headDown=lerp(this.headDown,sleepy?1:0,Math.min(1,dt*(sleepy?1.1:1.6)));
     this.blink-=dt;if(this.blink<-.16)this.blink=2+Math.random()*4;const bl=this.blink<0?0:1;const wantOpen=dozing?0:sleepy?.35:this.petT>0?.55:1;this.open=lerp(this.open,wantOpen,dt*1.3);this.em.uniforms.uOpen.value=clamp(this.open)*bl;
     let ly=Math.atan2(pl.x-this.pos.x,pl.z-this.pos.z)-this.yaw;ly=((ly+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;const see=Math.abs(ly)<2&&(sp<.3||near<2)?1:.0;const hd=this.headDown;
     this.lookYaw=lerp(this.lookYaw,clamp(ly,-1.05,1.05)*see*(1-hd)+this.turn*.3*(1-see),dt*2.5);this.lookP=lerp(this.lookP,clamp(-Math.atan2(pl.y-this.y-.7*(1-L)-.35*L,Math.max(near,.6)),-.3,.4)*see*(1-hd),dt*2.5);
-    this.wag=lerp(this.wag,this.petT>0?1:this.state==='lie'?0:.55,dt*1.5);
+    this.wag=lerp(this.wag,this.petT>0||this.eat>.3||this.state==='tobowl'?1:this.lying?0:.55,dt*1.5);
     // breathing slows as it falls asleep
     const rate=lerp(1.6,.85,L*hd);this.br+=dt*rate*2.2;const b=Math.sin(this.br);this.mat.uniforms.uBreath.value=b*(.45+.55*L);this.breath=b;
     // --- skeleton
     const Q=[],P=[];const set=(n,q)=>{const i=ID[n],pa=BONES[i][1];Q[i]=q;if(pa>=0)P[i]=REST[i].clone().sub(REST[pa]).applyQuaternion(Q[pa]).add(P[pa])};
     this.ph+=dt*(sp>.03?lerp(1.15,2.1,clamp(sp/2)):0)*(1+Math.abs(this.turn)*.2*(sp<.3?1:0));const ph=this.ph,g=clamp(sp/.35);const bob=.009*g*Math.sin(ph*12.566);
-    const curl=.42*L;P[0]=V(0,lerp(.5+bob,.148,Lh),-.25+.02*L);const roll=.42*Lh;
+    const F=smooth(0,1,this.eat),ch=F*Math.sin(time*15);const curl=.42*L;P[0]=V(0,lerp(.5+bob,.148,Lh),-.25+.02*L);const roll=.42*Lh;
     set('pelvis',eul(.03*g*Math.sin(ph*12.566+1)-.03*L*0,-.10*curl-this.turn*.12,roll+.34*aP*Math.sin(phS-1.5)));set('spine',eul(lerp(0,.0,L)+(Lh-Lf)*-.42,curl*.55,roll*.6+.42*aC*Math.sin(phS-1.0)));set('chest',eul((Lh-Lf)*-.2,curl+this.turn*.16,roll*.12+.40*aC*Math.sin(phS-.6)));
     // front end goes down first
-    const cy=lerp(.5,.155,Lf);{const d=cy-P[2].y;P[2].y=lerp(P[2].y,cy,L>0?1:0);}
-    const nr=REST[4].clone().sub(REST[3]).normalize();const up=V(this.lookYaw*.12,.86-.05*g,.50+.1*g).normalize(),down=V(.34,-.60,.80).normalize();const lieUp=V(.1+this.lookYaw*.15,.84,.52).normalize();const nd=up.clone().lerp(lieUp,L).lerp(down,hd).normalize();nd.y+=.03*g*Math.sin(ph*12.566);
+    const cy=lerp(.5,.155,Lf);{const d=cy-P[2].y;P[2].y=lerp(P[2].y,cy,L>0?1:0)-.115*F;const cr=(this.crouch||0)*(1-L);P[2].y-=.07*cr;P[0].y-=.13*cr;P[1].y-=.10*cr}
+    const nr=REST[4].clone().sub(REST[3]).normalize();const up=V(this.lookYaw*.12,.86-.05*g,.50+.1*g).normalize(),down=V(.34,-.60,.80).normalize();const lieUp=V(.1+this.lookYaw*.15,.84,.52).normalize();const nd=up.clone().lerp(lieUp,L).lerp(down,hd).lerp(V(0,-.80,.60),F).normalize();nd.y+=.03*g*Math.sin(ph*12.566);
     set('neck',new T.Quaternion().setFromUnitVectors(nr,nd.normalize()).multiply(eul(0,curl*.5*(1-hd),0)));
-    set('head',eul(lerp(this.lookP+.05,.03,hd)+.3*aH,lerp(this.lookYaw*.9+curl*(1-Math.abs(this.lookYaw)*.4),curl+.38,hd),lerp(0,.10,hd)+.78*aH*Math.sin(phS)));
+    set('head',eul(lerp(lerp(this.lookP+.05,.03,hd)+.3*aH,.98+.06*ch,F),lerp(this.lookYaw*.9+curl*(1-Math.abs(this.lookYaw)*.4),curl+.38,hd)*(1-F)+.05*F*Math.sin(time*2.3),lerp(0,.10,hd)+.78*aH*Math.sin(phS)));
     const tw=(Math.sin(time*.7)>.965?Math.sin(time*30)*.25:0);set('earL',eul(-.12*hd+tw,0,-.10-.16*hd-.1*(this.petT>0?1:0)+.8*aH*Math.sin(phS-.9)));set('earR',eul(-.12*hd,0,.10+.16*hd+.1*(this.petT>0?1:0)+.8*aH*Math.sin(phS-.9)));
     const w=Math.sin(time*(this.petT>0?9:6.5))*.38*this.wag+.5*aP*Math.sin(phS-2);const tdir=(n,c,a,l)=>{const r=REST[ID[c]]?REST[ID[c]].clone().sub(REST[ID[n]]).normalize():V(0,-.1,1).normalize();return new T.Quaternion().setFromUnitVectors(r,V(...mv(a,l,Lh)).normalize())};
     const lw=w*.8*L;set('tail0',tdir('tail0','tail1',[w*.6,.8,-.6],[.55+lw,-.42,-.75]));set('tail1',tdir('tail1','tail2',[w,.9,.3],[.95,-.02+Math.abs(lw)*.5,.12+lw]));set('tail2',tdir('tail2','_',[w*1.2,.0,1],[.62,-.04+Math.abs(lw)*.6,.85]));

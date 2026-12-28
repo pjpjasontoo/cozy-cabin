@@ -1,4 +1,4 @@
-// Every sound here is synthesised, so nothing repeats on a short loop and nothing needs downloading.
+// The fire is a real fireplace, recorded by PagDev and released as CC0. Everything else is synthesised, as is a stand-in fire if the recording can't load.
 import {FIRE,LAMP,rng,clamp,lerp} from './layout.js';
 const TAU=Math.PI*2;
 // Long bed of fire: a low breathing roar, a soft hiss, and thousands of tiny wood crackles that come in flurries.
@@ -24,7 +24,9 @@ export class Sound{
   async recorded(pan){const C=this.c,sr=C.sampleRate,src=await C.decodeAudioData(this.rec.slice(0)),n=src.length,x=new Float32Array(n);for(let c=0;c<src.numberOfChannels;c++){const d=src.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/src.numberOfChannels}
     let e=0;for(const v of x)e+=v*v;const g0=Math.min(6,.06/Math.sqrt(e/n));for(let i=0;i<n;i++)x[i]*=g0;
     const X=Math.min(sr*2|0,n/4|0),L=n-X,lp=new Float32Array(L);for(let i=0;i<L;i++)lp[i]=x[i];for(let i=0;i<X;i++){const k=i/X;lp[i]=x[i]*Math.sqrt(k)+x[L+i]*Math.sqrt(1-k)}const b=this.mk(lp);
-    for(const [dx,rate,off,g] of[[-.2,1,0,1],[.22,.93,.47,.8]]){const s=C.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=rate;const q=C.createGain();q.gain.value=g;s.connect(q).connect(pan(FIRE.x+dx,FIRE.y,FIRE.z,1.25,.85)).connect(this.ff);s.start(0,off*L/sr)}
+    // less rumble, more of the crackle
+    const lo=C.createBiquadFilter(),hi=C.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=170;lo.gain.value=-7;hi.type='highshelf';hi.frequency.value=1800;hi.gain.value=5;lo.connect(hi).connect(this.ff);
+    for(const [dx,rate,off,g] of[[-.2,1,0,1],[.22,.93,.47,.8]]){const s=C.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=rate;const q=C.createGain();q.gain.value=g;s.connect(q).connect(pan(FIRE.x+dx,FIRE.y,FIRE.z,1.25,.85)).connect(lo);s.start(0,off*L/sr)}
     // loudest moments
     const w=sr*.01|0,en=[];let p=0;for(let i=0;i+w<L;i+=w){let m=0;for(let k=i+1;k<i+w;k++){const d=Math.abs(x[k]-x[k-1]);if(d>m)m=d}en.push(m)}const cut=(at,len,fade)=>{const s=Math.max(0,at*w-(sr*.004|0)),m=Math.min(L-s,len*sr|0),o=x.slice(s,s+m),f=fade*sr|0;for(let i=0;i<f;i++)o[m-1-i]*=i/f;for(let i=0;i<sr*.003;i++)o[i]*=i/(sr*.003);return this.mk(o)};
     const ix=en.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),pk=[];for(const [,i] of ix){if(pk.every(q=>Math.abs(q-i)>30))pk.push(i);if(pk.length>=10)break}this.pops=pk.map(i=>cut(i,.35,.22));
@@ -36,7 +38,18 @@ export class Sound{
     let d=.1;for(let i=0;i<14;i++){play(this.pops[Math.random()*this.pops.length|0],d,(.25+.6*Math.random())*Math.exp(-d*.25),.85+Math.random()*.4);d+=.05+Math.random()*(.12+d*.25)}}
   pickUp(){this.burst(this.noise,{at:[-1.4,.2,-1.7],dur:.07,f:480,q:2,g:.6});this.burst(this.noise,{at:[-1.4,.2,-1.7],dur:.08,f:330,q:2,g:.5,delay:.11})}
   shake(x,z){for(let i=0;i<19;i++){const k=Math.sin((i+1)/20*3.14);this.burst(this.white,{at:[x,.55,z],dur:.075,f:700+500*k+Math.random()*250,q:.7,g:.16*k,delay:i*.092,att:.018,send:.3});this.burst(this.noise,{at:[x,.6,z],dur:.05,f:230,q:1.2,g:.45*k,delay:i*.092+.02,send:.3})}for(let i=0;i<26;i++)this.burst(this.white,{at:[x+Math.random()-.5,.05,z+Math.random()-.5],dur:.03,f:2600+Math.random()*2500,q:1.4,g:.03,delay:.35+Math.random()*1.7})}
-  undress(){const at=[-.8,1.3,2.0];for(let i=0;i<12;i++)this.burst(this.white,{at,dur:.028,f:2300+i*130,q:3,g:.07,delay:.05+i*.024});for(let i=0;i<9;i++)this.burst(this.white,{at,dur:.2+Math.random()*.15,f:600+Math.random()*900,q:.6,g:.08,delay:.4+i*.09,att:.05});for(const d of[1.15,1.5])this.burst(this.noise,{at:[-.8,.05,2.0],dur:.13,f:150,q:1.3,g:1.1,delay:d,send:.6})}
+  // Balto's supper, and Balto on the bed
+  pour(){const at=[.95,.1,1.95];this.cloth(2,.03);for(let i=0;i<46;i++){this.burst(this.white,{at,dur:.02+Math.random()*.02,f:2600+Math.random()*2600,q:7,g:.13*(1-i/80),delay:1.12+i*.019+Math.random()*.01,send:.3});if(i%3===0)this.burst(this.noise,{at,dur:.03,f:700+Math.random()*300,q:3,g:.16,delay:1.13+i*.019,send:.3})}}
+  chew(x,z){const at=[x,.12,z],n=2+(Math.random()*2|0);for(let i=0;i<n;i++)this.burst(this.white,{at,dur:.035,f:1100+Math.random()*900,q:1.6,g:.10,delay:i*.045,send:.25});this.burst(this.noise,{at,dur:.06,f:340,q:2,g:.22,delay:.02,send:.2});if(Math.random()<.22)this.burst(this.white,{at,dur:.05,f:3300,q:14,g:.22,delay:.05,send:.4})}
+  patBed(x,z,d=0){this.burst(this.noise,{at:[x,.8,z],dur:.13,f:150,q:1.1,g:.75,delay:d,send:.25});this.burst(this.white,{at:[x,.8,z],dur:.09,f:620,q:.7,g:.05,delay:d,att:.012,send:.1})}
+  leap(x,z){for(let i=0;i<3;i++)this.burst(this.white,{at:[x,.02,z],dur:.035,f:2300+i*300,q:1.6,g:.06,delay:i*.025,send:.4})}
+  land(x,z,soft){if(soft){this.burst(this.noise,{at:[x,.7,z],dur:.28,f:105,q:1,g:1.2,send:.3});for(let i=0;i<4;i++)this.burst(this.white,{at:[x,.7,z],dur:.2,f:700+Math.random()*500,q:.6,g:.05,delay:i*.07,att:.05,send:.2})}else{this.burst(this.noise,{at:[x,.02,z],dur:.12,f:190,q:1.2,g:.8,send:.5});this.leap(x,z)}}
+  // undressing by the door
+  cloth(n,g){for(let i=0;i<n;i++)this.burst(this.white,{at:[-.8,1.2,2],dur:.14+Math.random()*.14,f:600+Math.random()*900,q:.6,g,delay:i*.075,att:.045})}
+  zip(){for(let i=0;i<20;i++)this.burst(this.white,{at:[-.8,1.2-i*.02,1.7],dur:.026,f:2100+i*75,q:3,g:.055,delay:i*.028})}
+  tug(){this.cloth(2,.05);this.burst(this.noise,{at:[-.8,.6,1.9],dur:.12,f:310,f2:190,q:2,g:.6,delay:.36})}
+  bootDrop(){const at=[-.8,.05,2.1];this.burst(this.noise,{at,dur:.14,f:145,q:1.3,g:1.3,send:.6});this.burst(this.noise,{at,dur:.07,f:380,q:1.5,g:.45,delay:.012,send:.5});this.burst(this.noise,{at,dur:.09,f:170,q:1.4,g:.5,delay:.13,send:.5})}
+  brush(){for(let i=0;i<5;i++)this.burst(this.white,{at:[-.8,1.4,1.9],dur:.07,f:1300+Math.random()*500,q:.8,g:.09,delay:i*.09,att:.015})}
   async start(){const C=this.c=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});await C.resume();const sr=C.sampleRate;
     const mk=(d,ch=1)=>{const b=C.createBuffer(ch,d.length?d.length:1,sr);b.copyToChannel(d,0);return b};this.mk=mk;const r=this.r=rng(Date.now()&0xffffff);
     const out=this.out=C.createGain();out.gain.value=0;const cmp=C.createDynamicsCompressor();cmp.threshold.value=-15;cmp.ratio.value=3.5;cmp.attack.value=.002;cmp.release.value=.18;out.connect(cmp).connect(C.destination);out.gain.setTargetAtTime(.95,C.currentTime,1.2);
@@ -68,6 +81,6 @@ export class Sound{
     const thru=Math.max(indoor,doorOpen*.75);this.ff.frequency.setTargetAtTime(lerp(420,17000,thru*thru),t,.15);this.fg.gain.setTargetAtTime(lerp(.55,1.05,thru),t,.15);this.rg.gain.setTargetAtTime(lerp(.03,.17,indoor),t,.2);
     const o=Math.max(1-indoor,doorOpen*.45);this.wf.frequency.setTargetAtTime(lerp(220,1500,o),t,.2);this.wg.gain.setTargetAtTime(lerp(.11,.34,o),t,.2);
     for(const w of this.winds){const g=.5+.5*Math.sin(time*.11+w.ph)*Math.sin(time*.047+w.ph*2);w.f.frequency.setTargetAtTime(210+330*g,t,.5);w.g.gain.setTargetAtTime(.25+.8*g,t,.5)}
-    if(dog){this.dp.positionX.setTargetAtTime(dog.pos.x,t,.05);this.dp.positionZ.setTargetAtTime(dog.pos.z,t,.05);const b=dog.breath||0;this.dg.gain.setTargetAtTime(dog.lie>.9?.009+.021*Math.max(0,b)+.012*Math.max(0,-b):0,t,.09);this.df.frequency.setTargetAtTime(b>0?640:430,t,.12)}
+    if(dog){this.dp.positionX.setTargetAtTime(dog.pos.x,t,.05);this.dp.positionY.setTargetAtTime(dog.y+.2,t,.05);this.dp.positionZ.setTargetAtTime(dog.pos.z,t,.05);const b=dog.breath||0;this.dg.gain.setTargetAtTime(dog.lie>.9?.009+.021*Math.max(0,b)+.012*Math.max(0,-b):0,t,.09);this.df.frequency.setTargetAtTime(b>0?640:430,t,.12)}
     if(t>this.nextPop){this.nextPop=t+2.2+Math.pow(Math.random(),1.6)*9;const s=C.createBufferSource();s.buffer=this.pops[Math.random()*this.pops.length|0];s.playbackRate.value=.85+Math.random()*.35;const g=C.createGain();const a=g.gain.value=.22+.45*Math.random()**2;s.connect(g).connect(this.pan(FIRE.x+(Math.random()-.5)*.3,.35,FIRE.z,1.25,.85)).connect(this.ff);s.start();onPop?.(a)}}
 }
