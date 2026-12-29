@@ -29,11 +29,11 @@ The old AM radio on the window sill has three stations with static in between: c
 
 The red book on the shelf over the trunk is *The Call of the Wild*, whole. Take it down, then get into bed or sit by the fire and it opens. The right stick turns the pages, or point at a page. It keeps your place, offers larger type, and the cabin won't start going to sleep until you put it down. After ten minutes on one page it closes itself and the lantern goes out.
 
-Hand tracking works too: pinch and point, then let go.
+Hand tracking works too: pinch and point, then let go. The hands you see follow your own fingers.
 
 ## Changing it
 
-`site/` is the finished page. `build/` generates its data: `scene.mjs` is the cabin, `bake.mjs` works out the light, `dog.mjs` is the husky, `gear.mjs` is the winter clothing, `textures.mjs` is the surface detail. `wardrobe.js` is the undressing. `life.js` is the petting, the bedtime ritual, sleep mode and the journal. `radio.js` is the radio; its recordings are in `radio/`, with `build/stations.mjs` setting their levels. `narrator.js` is the reading aloud; its recordings are in `voice/`. `site/audio.js` plays the recorded sounds, cut from `sounds/originals/` by `build/cutsounds.mjs`, and makes the rest itself.
+`site/` is the finished page. `build/` generates its data: `scene.mjs` is the cabin, `bake.mjs` works out the light, `dog.mjs` is the husky, `gear.mjs` is the winter clothing, `hand.mjs` sculpts your hands (`handrig.js` holds the bones and `poses.mjs` works out each grip), `textures.mjs` is the surface detail. `wardrobe.js` is the undressing. `life.js` is the petting, the bedtime ritual, sleep mode and the journal. `radio.js` is the radio; its recordings are in `radio/`, with `build/stations.mjs` setting their levels. `narrator.js` is the reading aloud; its recordings are in `voice/`. `site/audio.js` plays the recorded sounds, cut from `sounds/originals/` by `build/cutsounds.mjs`, and makes the rest itself.
 
     npm install
     npm run build

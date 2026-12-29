@@ -1,16 +1,16 @@
 // Coming in from the cold: gloves, one boot, the other boot, coat, hat, each taken off by hand and put in its place. Runs backwards to dress again.
-import * as T from './lib/three.module.js';import {gear} from './shaders.js';import {PEGS,clamp,smooth} from './layout.js';
+import * as T from './lib/three.module.js';import {gear} from './shaders.js';import {Arm,handGeo} from './hands.js';import {POSE} from './poses.js';import {PEGS,clamp,smooth} from './layout.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')),E=(t,a,b)=>smooth(a,b,t);
 const B0=2.7,B1=5.5,C0=8.3,H0=11.8,END=14.6;                    // when each piece starts
 const pose=(p,q,s)=>({p,q,s}),mix=(a,b,k)=>k<=0?a:k>=1?b:pose(a.p.clone().lerp(b.p,k),a.q.clone().slerp(b.q,k),a.s+(b.s-a.s)*k);
 export class Wardrobe{
   constructor(W,scene,snd,flurry){this.snd=snd;this.flurry=flurry;this.t=0;this.dir=0;this.rate=1;this.yaw=Math.PI;this.wet=gear();this.dry=gear();this.dry.uniforms.uSnow.value=0;const G=this.root=new T.Group();scene.add(G);
-    this.geo={};for(const k in W){const m=W[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(m.p,3));g.setAttribute('normal',new T.BufferAttribute(m.n,3));g.setAttribute('coat',new T.BufferAttribute(m.c,4));g.setIndex(new T.BufferAttribute(m.i,1));this.geo[k]=g}
+    this.geo={};this.hand=handGeo(W.hand);for(const k in W){if(k==='hand')continue;const m=W[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(m.p,3));g.setAttribute('normal',new T.BufferAttribute(m.n,3));g.setAttribute('coat',new T.BufferAttribute(m.c,4));g.setIndex(new T.BufferAttribute(m.i,1));this.geo[k]=g}
     const mk=(k,m,p=G)=>{const o=new T.Mesh(this.geo[k],m);o.frustumCulled=false;p.add(o);return o};
     this.body=new T.Group();G.add(this.body);mk('shirt',this.dry,this.body);this.coat=mk('coat',this.wet,this.body);
     this.legs=[1,-1].map(s=>{const hip=new T.Group(),knee=new T.Group();hip.position.set(s*.097,.84,.08);knee.position.y=-.34;hip.add(knee);this.body.add(hip);mk('thigh',this.wet,hip);mk('shin',this.wet,knee);return{hip,knee}});
     this.boots=[mk('boot',this.wet),mk('boot',this.wet)];this.gloves=[mk('glove',this.wet),mk('glove',this.wet)];this.parka=mk('parka',this.wet);this.hat=mk('hat',this.wet);
-    this.arms=[1,-1].map(s=>({s,fore:mk('armOn',this.wet),up:mk('upOn',this.wet)}));
+    this.arms=[1,-1].map(s=>({s,arm:new Arm(scene,this.hand,s),fore:mk('armOn',this.wet),up:mk('upOn',this.wet)}));
     const z=PEGS.z-.01;this.home={parka:pose(V(PEGS.x,PEGS.y-.03,z-.03),Q(),.86),hat:pose(V(PEGS.x-.2,PEGS.y+.235,z-.02),Q(0,.12),.95),boots:[pose(V(PEGS.x-.085,.03,2.11),Q(0,.16),.98),pose(V(PEGS.x+.10,.03,2.10),Q(0,-.10),.98)],gloves:[pose(V(PEGS.x+.165,PEGS.y+.235,z-.03),Q(0,.1),.9),pose(V(PEGS.x+.235,PEGS.y+.235,z-.035),Q(0,-.15),.9)]};
     const S=snd;this.cues=[[.75,()=>S.cloth(3,.05)],[1.5,()=>S.cloth(3,.05)],[2.2,()=>S.cloth(2,.04)],
       ...[B0,B1].flatMap(b=>[[b+.95,()=>S.tug()],[b+2.52,()=>S.bootDrop()]]),[C0+.5,()=>S.zip()],[C0+1.4,()=>S.cloth(8,.08)],[C0+3.0,()=>S.cloth(4,.07)],[H0+.4,()=>S.cloth(2,.04)],[H0+1.25,()=>{S.brush();this.puff()}],[H0+2.15,()=>S.cloth(2,.05)]]}
@@ -20,7 +20,6 @@ export class Wardrobe{
   start(){if(this.busy)return;this.dir=this.t>0?-1:1;this.rate=this.dir>0?1:1.7}
   hurry(){this.rate=6}
   puff(){if(this.snow.value<.25)return;const u=this.flurry.material.uniforms,p=this.hat.position;u.uT0.value=u.uTime.value-.3;u.uAt.value.set(p.x,p.y-.55,p.z,0)}
-  handGeo(bare,coat){return this.geo[bare?(coat?'armCoat':'armOff'):'armOn']}
   update(dt,{head,floor,heading,isIn,show,stoop=0}){head=stoop?head.clone().setY(head.y+stoop):head;
     if(this.dir){const was=this.t,n=this.t=clamp(this.t+dt*this.dir*this.rate,0,END);for(const [c,f] of this.cues)if(this.rate<5&&(was<c&&n>=c||was>c&&n<=c))f();if(n<=0||n>=END){this.dir=0}}
     const t=this.t,b=this.body,s=clamp((head.y-floor)/1.65,.55,1.15);
@@ -46,9 +45,10 @@ export class Wardrobe{
       [B0,B1].forEach((b0,i)=>K.push([b0+.15,rest(k)],[b0+.75,g[i](k)],[b0+2.4,g[i](k)],[b0+2.75,rest(k)]));
       K.push([C0,rest(k)],[C0+.45,loc(k*.035,1.31,-.13)],...(R?[[C0+1.1,loc(.03,.80,-.13)]]:[[C0+.9,loc(-.05,1.29,-.14)]]),[C0+1.35,loc(k*.11,1.24,-.13)],[C0+1.95,loc(k*.34,1.12,.0)],[C0+2.4,this.gCoat(k)],[C0+3.12,this.gCoat(k)],[C0+3.45,rest(k)],
         [H0,rest(k)],[H0+.45,this.gHat(k)],[H0+2.25,this.gHat(k)],[H0+2.7,rest(k)]);return K};
-    const act=this.busy&&show,bare=[t>.95,t>1.6],coatOn=t<C0+1.7;this.arms.forEach((A,i)=>{A.fore.visible=A.up.visible=act;if(!act)return;const k=A.s,K=keys(k);let j=0;while(j<K.length-1&&K[j+1][0]<=t)j++;const n=K[Math.min(j+1,K.length-1)],o=K[j],P=o[1].clone().lerp(n[1],n===o?1:E(t,o[0],n[0]));A.at=P;
-      A.fore.geometry=this.handGeo(bare[i],coatOn);A.up.geometry=this.geo[coatOn?'upOn':'upOff'];const mt=!coatOn?this.dry:this.wet;A.fore.material=A.up.material=mt;
-      const S=loc(k*.19,1.36,.07),d=P.distanceTo(S),r=Math.max(1,d/(.60*s)*1.02),a=.29*s*r,f=.31*s*r,x=clamp((a*a-f*f+d*d)/(2*d),-a,a),hgt=Math.sqrt(Math.max(0,a*a-x*x)),dir=P.clone().sub(S).normalize(),pole=V(k*.7,-1,.25).applyQuaternion(bq);pole.addScaledVector(dir,-pole.dot(dir)).normalize();const El=S.clone().addScaledVector(dir,x).addScaledVector(pole,hgt),M=new T.Matrix4(),up=V(0,1,.45).applyQuaternion(bq);
+    const act=this.busy&&show,bare=[t>.95,t>1.6],coatOn=t<C0+1.7;this.arms.forEach((A,i)=>{A.fore.visible=A.up.visible=act;if(!act||!bare[i])A.arm.hide();if(!act)return;const k=A.s,K=keys(k);let j=0;while(j<K.length-1&&K[j+1][0]<=t)j++;const n=K[Math.min(j+1,K.length-1)],o=K[j],P=o[1].clone().lerp(n[1],n===o?1:E(t,o[0],n[0]));A.at=P;
+      A.fore.geometry=this.geo[bare[i]?(coatOn?'cuffCoat':'cuffOff'):'armOn'];A.up.geometry=this.geo[coatOn?'upOn':'upOff'];const mt=!coatOn?this.dry:this.wet;A.fore.material=A.up.material=mt;
+      const S=loc(k*.19,1.36,.07);if(bare[i]){const up=V(0,1,.45).applyQuaternion(bq),far=smooth(.05,.22,P.distanceTo(rest(k)));A.arm.set(S,P,{pose:far>.6?'hold':'ready',g:POSE.hold.g,pole:V(k*.7,-1,.25).applyQuaternion(bq),up,body:bq,s,dt,rate:10,t}).sleeves(A.fore,A.up,S,up,s);return}
+      const d=P.distanceTo(S),r=Math.max(1,d/(.60*s)*1.02),a=.29*s*r,f=.31*s*r,x=clamp((a*a-f*f+d*d)/(2*d),-a,a),hgt=Math.sqrt(Math.max(0,a*a-x*x)),dir=P.clone().sub(S).normalize(),pole=V(k*.7,-1,.25).applyQuaternion(bq);pole.addScaledVector(dir,-pole.dot(dir)).normalize();const El=S.clone().addScaledVector(dir,x).addScaledVector(pole,hgt),M=new T.Matrix4(),up=V(0,1,.45).applyQuaternion(bq);
       M.lookAt(El,P,up);A.fore.position.copy(P);A.fore.quaternion.setFromRotationMatrix(M);A.fore.scale.set(k*s,s,s*r);M.lookAt(S,El,up);A.up.position.copy(El);A.up.quaternion.setFromRotationMatrix(M);A.up.scale.set(k*s,s,s*r)});
     // ---- gloves ride in the other hand until they reach the peg
     this.gloves.forEach((m,i)=>{const H=this.home.gloves[i],t0=i?1.6:.95,hold=this.arms[i===0&&t<1.45?1:0].at||rest(1);const P=mix(pose(hold.clone().add(V(i?.02:-.02,.02,.02)),H.q,H.s),H,E(t,2.0,2.3));this.set(m,P,t>=t0&&(act||t>=END))})}

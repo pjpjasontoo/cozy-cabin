@@ -31,24 +31,10 @@ const sock=p=>p[1]>-.30&&p[1]<-.275||p[2]<-.115?C.red:C.felt;
 G.shin=make([[p=>cone(p,[0,0,0],[0,-.235,0],.069,.060),C.pants,K.weave],[p=>smin(cone(p,[0,-.24,0],[0,-.41,.0],.043,.040),cone(p,[0,-.445,.01],[0,-.452,-.145],.038,.034),.03),sock,K.knit]],[-.09,-.51,-.20],[.09,.09,.09],.010,.004);
 // arms run along +z, away from where you point
 G.armOn=make([[mitt,C.red,K.knit],[p=>cone(p,[0,-.012,.05],[0,-.016,.075],.036,.038),hex('#a5977c'),K.knit],[p=>Math.hypot(Math.hypot(p[0],p[1]+.018)-.042,p[2]-.098)-.018-.005*fbm2(p[0]*90,p[1]*90,2),C.fur,K.shag],[p=>cone(p,[0,-.018,.11],[0,-.055,.33],.05,.066)+.003*Math.sin(p[2]*75),C.canvas,K.weave]],[-.10,-.14,-.10],[.10,.08,.40],.0082,.008);
-const sleeve=[[p=>Math.hypot(Math.hypot(p[0],p[1]+.012)-.042,p[2]-.082)-.018-.005*fbm2(p[0]*90,p[1]*90,2),C.fur,K.shag],[p=>cone(p,[0,-.016,.10],[0,-.050,.32],.05,.066)+.003*Math.sin(p[2]*75),C.canvas,K.weave]];
-const fy=[.026,.007,-.012,-.030],fl=[.93,1,.95,.8];const fist=p=>{let d=smin(cone(p,[.012,.012,-.028],[.0,.004,.045],.0215,.021),cone(p,[.012,-.022,-.026],[.0,-.014,.045],.0205,.0205),.022);d=smin(d,cone(p,[0,-.005,.045],[0,-.008,.085],.0235,.025),.02);
- fy.forEach((y,i)=>{const L=fl[i],a=[.016,y,-.040],b=[-.004,y-.001,-.040-.036*L],c=[-.030,y-.003,-.040-.024*L],e=[-.034,y-.003,-.022];d=smin(d,Math.min(cone(p,a,b,.0112,.0102),cone(p,b,c,.0102,.0094),cone(p,c,e,.0094,.0085)),.0065)});
- return smin(d,Math.min(cone(p,[-.006,.026,.022],[-.022,.040,-.006],.0145,.0118),cone(p,[-.022,.040,-.006],[-.024,.040,-.038],.0118,.0098)),.009)};
 const pl=p=>{const a=((Math.atan2(p[0],p[1]+.02)*2.4)%1+1)%1<.42,b=((p[2]*24)%1+1)%1<.42;return C.plaid.map((x,i)=>x*(a&&b?.12:a||b?.45:1))};
-G.armOff=make([[fist,C.skin,8],[p=>Math.max(cone(p,[0,-.012,.095],[0,-.05,.33],.036,.056),.082-p[2])+.0022*Math.sin(p[2]*90+p[0]*40),pl,K.weave]],[-.085,-.12,-.10],[.085,.07,.40],.0066,.004);
-G.armCoat=make([[p=>Math.max(fist(p),p[2]-.075),C.skin,8],...sleeve],[-.10,-.14,-.10],[.10,.08,.40],.0066,.004);
-// an open hand for stroking, joined to its own forearm at the wrist (z = .08)
-const open=p=>{let d=smin(box(p,[.002,-.001,.012],[.036,.0125,.036],.012),cone(p,[0,-.001,.03],[0,0,.082],.026,.0225),.022);[[.029,.92],[.010,1],[-.009,.95],[-.027,.76]].forEach(([x,L])=>{const a=[x,.001,-.018],b=[x*1.10,.001,-.018-.040*L],c=[x*1.16,-.007,-.018-.078*L];d=smin(d,Math.min(cone(p,a,b,.0104,.0094),cone(p,b,c,.0094,.0076)),.006)});
- return smin(d,Math.min(cone(p,[-.022,-.005,.040],[-.050,-.008,.010],.0140,.0112),cone(p,[-.050,-.008,.010],[-.060,-.010,-.018],.0112,.0088)),.012)};
-G.palm=make([[open,C.skin,8]],[-.09,-.04,-.12],[.06,.04,.12],.0058,.003);
-// a right hand wrapped round a mug that stands on the origin: fingers round the far side, thumb along the near side, never through the wall
-const CUPR=.0412,cy=(a,r,y)=>[Math.cos(a)*r,y,-Math.sin(a)*r];
-const cup=p=>{let d=smin(cone(p,[.0585,.062,-.006],[.056,.052,.046],.0130,.0135),cone(p,[.0590,.020,-.006],[.056,.026,.046],.0135,.0140),.022);d=smin(d,cone(p,[.056,.040,.044],[.074,.026,.092],.0190,.0225),.024);
- [[.070,.93],[.0515,1],[.033,.97],[.0155,.86]].forEach(([y,L])=>{const a=cy(.10,.0585,y),b=cy(.62*L,.0535,y-.001),c=cy(1.08*L,.0515,y-.002),e=cy(1.42*L,.0505,y-.002);d=smin(d,Math.min(cone(p,a,b,.0104,.0098),cone(p,b,c,.0098,.0091),cone(p,c,e,.0091,.0080)),.005)});
- d=smin(d,Math.min(cone(p,[.056,.050,.042],[.036,.064,.050],.0140,.0116),cone(p,[.036,.064,.050],[.010,.0665,.0535],.0116,.0094)),.010);return Math.max(d,CUPR-Math.hypot(p[0],p[2]))};
-G.cup=make([[cup,C.skin,8]],[-.03,-.02,-.085],[.11,.10,.13],.0052,.003);
-G.foreOff=make([[p=>cone(p,[0,0,.0],[0,-.004,.05],.0222,.026),C.skin,8],[p=>Math.max(cone(p,[0,-.004,.03],[0,-.03,.25],.035,.055),.022-p[2])+.0022*Math.sin(p[2]*90+p[0]*40),pl,K.weave]],[-.08,-.11,-.04],[.08,.07,.33],.0076,.004);
+// sleeves for a bare hand, wrist at the origin: a turned-back flannel cuff, or the parka's fur one
+G.cuffOff=make([[p=>{const z=p[2],o=cone(p,[0,-.001,.03],[0,-.026,.25],.0355,.055)+.0016*Math.sin(z*92+p[0]*40)*smooth(.07,.11,z)-.0028*smooth(.0665,.0625,z);return Math.max(o,.024-z,-Math.max(Math.hypot(p[0],p[1]+.002)-.0300,z-.040))},pl,K.weave]],[-.08,-.11,-.01],[.08,.07,.33],[.0045,.0045,.0042],.004);
+G.cuffCoat=make([[p=>Math.hypot(Math.hypot(p[0],p[1])-.041,p[2]-.016)-.017-.005*fbm2(p[0]*90,p[1]*90,2),C.fur,K.shag],[p=>cone(p,[0,-.002,.034],[0,-.034,.25],.05,.066)+.003*Math.sin(p[2]*75),C.canvas,K.weave]],[-.10,-.13,-.03],[.10,.09,.33],.0066,.004);
 G.upOn=make([[p=>cone(p,[0,0,.0],[0,0,.29],.068,.080)+.003*Math.sin(p[2]*70),C.canvas,K.weave]],[-.11,-.11,-.09],[.11,.11,.40],.014);
 G.upOff=make([[p=>cone(p,[0,0,.0],[0,0,.29],.056,.064)+.002*Math.sin(p[2]*80),pl,K.weave]],[-.09,-.09,-.08],[.09,.09,.38],.0085);
 const head={},parts=[];let at=0;const put=t=>{const b=Buffer.from(t.buffer,t.byteOffset,t.byteLength),pad=(4-b.length%4)%4;parts.push(b,Buffer.alloc(pad));const o=at;at+=b.length+pad;return[o,t.length]};
