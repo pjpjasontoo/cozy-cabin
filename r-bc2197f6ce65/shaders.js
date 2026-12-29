@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import {FIRE,LAMP,MOON,MOONL,ROOF} from './layout.js';
 const v3=(a)=>`vec3(${a.map(x=>x.toFixed(4)).join(',')})`;
 // one set of dials shared by everything in the scene
-export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uFold:{value:0},uLump:{value:0},uCube:{value:null},uPx:{value:800}};
+export const U={uTime:{value:0},uFire:{value:1},uLamp:{value:1},uExpo:{value:1.5},uTex:{value:null},uHead:{value:new T.Vector3()},uSize:{value:1},uCoal:{value:1},uDawn:{value:0},uPalm:{value:new T.Vector3(0,-9,0)},uFold:{value:0},uLump:{value:0},uCube:{value:null},uSkin:{value:new T.Color('#b98a6a')},uPx:{value:800}};
 export const COMMON=/*glsl*/`
 precision highp float;precision highp sampler2DArray;
 uniform float uTime,uFire,uLamp,uExpo,uCoal,uDawn;uniform vec3 uHead;
@@ -139,6 +139,32 @@ export const gear=()=>mk({uniforms:{uSnow:{value:1}},vertexShader:`attribute vec
 fragmentShader:COMMON+BUMP+MOVING+/*glsl*/`uniform float uSnow;varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){float k=floor(vC.a+.5);vec3 a=abs(vNo);vec2 uv=a.x>a.z&&a.x>a.y?vO.zy:a.y>a.z?vO.xz:vO.xy;float sc=k<4.5?3.2:k<5.5?2.4:3.;vec3 t=texture(uTex,vec3(uv*sc,min(k,7.))).rgb;vec3 N0=normalize(vN);vec3 N=bump(N0,vP,uv*sc,t.gb*2.-1.,k>7.5?.12:.9);
  vec3 alb=vC.rgb*(k>7.5?.9+.2*t.r:t.r*2.1);float n=vn(vO.xy*17.+vO.z*15.)*.45+vn(vO.xy*61.+vO.z*47.)*.3+vn(vO.zy*170.+vO.x*140.)*.25;float s=smoothstep(1.02-uSnow*.42,1.40-uSnow*.46,n+max(N0.y,0.)*.30+.06)*smoothstep(0.,.08,uSnow)*step(k,7.5);alb=mix(alb,vec3(.62,.65,.71),s*.93);
  vec3 L=moving(vP,N,k>7.5?.45:.3);vec3 col=alb*L;if(k>7.5){float fr=pow(1.-max(dot(N,normalize(cameraPosition-vP)),0.),2.);col+=alb*vec3(1.,.35,.2)*L*fr*.35;}if(k>6.5&&k<7.5){vec3 H=normalize(normalize(FIREP-vP)+normalize(cameraPosition-vP));col+=L*pow(max(dot(N,H),0.),18.)*.12;}${end()}}`,side:T.DoubleSide});
+// bare skin over jointed bones: nails, folds, blood under the surface. uSkin is the one place its colour lives
+export const skin=()=>mk({uniforms:{uB:{value:Array.from({length:32},()=>new T.Matrix4())},uCurl:{value:0}},vertexShader:`attribute vec4 hw,hb,aF,aM;uniform mat4 uB[32];varying vec3 vP,vN,vR;varying vec4 vF,vM;void main(){mat4 A=uB[int(hb.x)]*hw.x+uB[int(hb.y)]*hw.y+uB[int(hb.z)]*hw.z+uB[int(hb.w)]*hw.w;vR=position;vF=aF;vM=aM;vec4 w=modelMatrix*(A*vec4(position,1.));vP=w.xyz;vN=normalize(mat3(modelMatrix)*(mat3(A)*normal));gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:COMMON+MOVING+/*glsl*/`uniform vec3 uSkin;uniform float uCurl;varying vec3 vP,vN,vR;varying vec4 vF,vM;
+// skin's fine net of lines: distance to the nearest edges of small uneven cells
+float net(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h12(i+g),h12(i+g+41.7));float d=length(g+o*.9-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return smoothstep(0.,.35,b-a);}
+float line(float x,float w){return exp(-x*x/(w*w));}
+void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float dist=length(cameraPosition-vP),q=vF.x,back=smoothstep(-.1,.5,vF.w),pal=vM.z;
+ float wob=(vn(vR.xz*95.)-.5)*.8+(vn(vR.xz*300.)-.5)*.2,px=max(length(fwidth(vR)),1e-6);
+ // folds over the knuckles, creases beneath the joints, and the lines of the palm (heights in metres)
+ float k1=line(q-1.,.13),k2=line(q-2.,.12),fold=(k1+k2*.7)*back*(1.-.75*uCurl);float w=abs(sin((q*(q<1.5?.034:.024))*1750.+wob*7.+vF.y*vF.y*.7)),fine=smoothstep(.0007,.00022,px);fold*=fine*smoothstep(.12,.55,vn(vec2(vF.y*2.6,q*26.)));float h=-fold*pow(1.-w,2.)*.00030;
+ float cr=line(q-1.+wob*.05,.030)+line(q-1.07+wob*.06,.022)*.6+line(q-2.+wob*.05,.034)+line(q-.36+wob*.06,.030)*.8;cr*=smoothstep(.2,.7,pal)*step(.2,q);
+ vec2 r=vR.xz;float hand=smoothstep(.05,-.05,q)*smoothstep(.4,.8,pal);float life=line(length(r-vec2(-.052,.030))-.041-wob*.003,.0009),head=line(r.y-.018-(r.x+.02)*.42-wob*.004,.0010)*smoothstep(-.032,-.024,r.x)*smoothstep(.034,.018,r.x),heart=line(r.y-.004-pow(max(r.x+.022,0.),1.6)*2.3-wob*.003,.0010)*smoothstep(-.020,-.010,r.x);float pl=max(max(life*smoothstep(.066,.055,r.y)*smoothstep(-.004,.004,r.y),head),heart)*hand;
+ float wr=(line(r.y-.0745-wob*.003,.0009)+line(r.y-.0805-wob*.003,.0008)*.7)*smoothstep(.3,.8,pal);float crease=min(1.,cr+pl+wr);h-=crease*.00022;
+ float near=smoothstep(.00042,.00012,px);float cell=near>.01?net(vec2(vR.x+vR.y*.7,vR.z*.75)*980.):.7;h+=(cell-.7)*.000016*near*(1.-.4*pal);
+ // the nail
+ float e=pow(abs(vF.y),2.6)+pow(abs(vF.z),3.),aa=max(fwidth(e),.02),nail=(1.-smoothstep(1.-aa,1.+aa,e))*step(0.,vF.w)*step(1.8,q);float rim=exp(-pow((e-1.12)/.22,2.))*step(0.,vF.w)*step(1.8,q);h=mix(h,0.,nail);h-=rim*.00030*smoothstep(1.1,.2,vF.z);
+ vec3 dx=dFdx(vP),dy=dFdy(vP),p1=cross(dy,N),p2=cross(N,dx);float det=dot(dx,p1);vec3 g=sign(det)*(dFdx(h)*p1+dFdy(h)*p2);g/=max(abs(det),1e-9);g/=1.+length(g)*1.3;N=normalize(N-g);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.05);
+ // colour: a little uneven, redder where the blood is close, paler in the palm
+ float m=vn(vR.xz*75.+vR.y*40.)*.6+vn(vR.xz*210.+3.)*.4;vec3 alb=uSkin*(.88+.26*m);alb=mix(alb,alb*vec3(.93,1.0,1.10),smoothstep(.55,.75,vn(vR.xz*48.+11.))*(1.-pal)*.5);alb=mix(alb,alb*vec3(1.08,.80,.76),vM.y*(.45+.35*m));alb=mix(alb,alb*vec3(1.09,1.05,1.0),pal*.55);alb*=1.-.05*smoothstep(.62,.8,vn(vR.xz*520.))*(1.-pal);alb*=mix(1.,.93,(1.-cell)*near*.6);alb=mix(alb,alb*vec3(.66,.50,.44),max(crease*.42,fold*pow(1.-w,2.)*.60));
+ vec3 bed=uSkin*vec3(1.12,1.0,1.0);bed=mix(bed,uSkin*vec3(1.25,1.3,1.35),smoothstep(-.52,-.62,vF.z+vF.y*vF.y*.35)*.6);bed=mix(bed,uSkin*vec3(1.4,1.62,1.9),smoothstep(.60,.68,vF.z+vF.y*vF.y*.22));alb=mix(alb,bed,nail);alb*=1.-rim*.34;
+ float ao=mix(vM.x,1.,.12);ao*=1.-uCurl*.55*pal*smoothstep(-.3,.6,1.-abs(q-1.)*.4);
+ // light goes a little way in: the edge of the shadow is warm
+ vec3 L=moving(vP,N,.22),S=moving(vP,normalize(vN),.75);vec3 col=alb*mix(L,S*vec3(1.05,.62,.50),vec3(.34,.20,.16))*ao;float fr=pow(1.-max(dot(N,V),0.),3.);col+=alb*vec3(1.,.42,.26)*S*fr*.22*ao;
+ // the sheen of firelight and lamplight on it
+ float gl=mix(26.,95.,nail),sa=mix(.055,.26,nail)*(.75+.5*m)*mix(1.,.7,crease)*ao;vec3 Lf=FIREP-vP,Ll=LAMPP-vP;float rf=dot(Lf,Lf),rl=dot(Ll,Ll);Lf/=sqrt(rf);Ll/=sqrt(rl);
+ col+=FIREC*uFire*1.15/max(rf,.16)*pow(max(dot(N,normalize(Lf+V)),0.),gl)*sa*step(0.,dot(N,Lf))*(1.+2.*fr)+LAMPC*uLamp*.75/max(rl,.16)*pow(max(dot(N,normalize(Ll+V)),0.),gl)*sa*step(0.,dot(N,Ll))*(1.+2.*fr);${end()}}`,side:T.DoubleSide});
 // your own body, bent at the waist, hips and knees; whatever is under the covers is left out
 export const sleeper=()=>{const m=gear();m.uniforms.uSnow.value=0;m.uniforms.uB={value:Array.from({length:6},()=>new T.Matrix4())};m.uniforms.uClip={value:0};
  m.vertexShader=`attribute vec4 coat;attribute vec3 bend;uniform mat4 uB[6];varying vec3 vP,vN,vO,vNo;varying vec4 vC;void main(){vO=position;vNo=normal;vC=coat;int k=position.x>0.?0:1;vec4 p=vec4(position,1.);mat4 A=uB[0]*(1.-bend.x)+uB[1]*bend.x;A=A*(1.-bend.y)+uB[2+k]*bend.y;A=A*(1.-bend.z)+uB[4+k]*bend.z;vec4 w=A*p;vP=w.xyz;vN=normalize(mat3(A)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;

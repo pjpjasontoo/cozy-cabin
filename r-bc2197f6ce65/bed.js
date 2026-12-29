@@ -40,7 +40,7 @@ export class Covers{
     const A=V(1.36,1.33,-.14),off=k=>this.shoulder(k).add(V(.10,-.48,k*.05));
     L.start({bed:true,stop:()=>{const j=L.job;if(j.skip||j.t<2.5||x.fading||j.b&&j.c===undefined)return;j.skip=1;x.via(()=>{x.lie('bed');L.stoop=0;L.face(PI);L.hide();lie();j.over=1})},
       step:(t,dt,j)=>{if(j.over)return L.finish();if(j.skip)return;
-        if(t<3.9){stand();const k=smooth(1.15,2.9,t);this.set(k);[[0,1.58],[1,1.34]].forEach(([i,X])=>{const g=this.edge(X).add(V(0,.02,.03)),s=i?-1:1;const a=t<1.0?off(s).lerp(g,smooth(0,1,t)):off(s).lerp(g,1-smooth(3.0,3.8,t));if(t<1)a.y+=.05*Math.sin(PI*smooth(0,1,t));L.reach(i,a,{roll:-.9})});if(t>1.1&&!j.a){j.a=1;x.snd.covers(1.5)}}
+        if(t<3.9){stand();const k=smooth(1.15,2.9,t);this.set(k);[[0,1.58],[1,1.34]].forEach(([i,X])=>{const g=this.edge(X).add(V(0,.02,.03)),s=i?-1:1;const a=t<1.0?off(s).lerp(g,smooth(0,1,t)):off(s).lerp(g,1-smooth(3.0,3.8,t));if(t<1)a.y+=.05*Math.sin(PI*smooth(0,1,t));L.reach(i,a,{roll:x.robe.on?-.9:1.05})});if(t>1.1&&!j.a){j.a=1;x.snd.covers(1.5)}}
         else if(!j.b){j.b=1;stand();L.hide();x.via(()=>{x.lie('bed');L.stoop=0;L.face(PI);j.c=t;j.base=x.rigAt();x.snd.creak?.()})}
         else if(j.c===undefined)stand();
         else{const u=t-(j.c0??(j.c0=t)),q=smooth(1.1,5.6,u),eye=bez(A,V(1.80,1.34,-.12),EYE,q);x.rigTo(j.base,eye.clone().sub(EYE));
@@ -49,7 +49,7 @@ export class Covers{
           this.pose({eye:eye.clone().addScaledVector(SINK,fall),hip,fwd,feet,pole:fwd.clone().multiplyScalar(1-fall).add(V(.25*fall,.75+.25*fall,0))},u>3.4?1:0);
           const up=smooth(6.6,8.6,u);this.set(1-up,smooth(4.2,5.8,u));
           if(u>2.0&&!j.d){j.d=1;x.snd.rustle()}if(u>8.4)x.lookDown(lerp(-.72,-.04,smooth(8.4,9.8,u)));
-          if(u>5.4){[[0,2.06],[1,1.70]].forEach(([i,X])=>{const g=this.edge(X).add(V(0,.03,-.02)),s=i?-1:1,r=this.shoulder(s).add(V(s*.10,-.02,-.36)),dn=this.shoulder(s).add(V(s*.05,-.20,-.56)),a=u<7.7?r.lerp(g,smooth(5.4,6.5,u)):g.lerp(dn,smooth(7.7,8.4,u));L.reach(i,a,{roll:-.9})});if(u>6.5&&!j.e){j.e=1;x.snd.covers(1.8)}}
+          if(u>5.4){[[0,2.06],[1,1.70]].forEach(([i,X])=>{const g=this.edge(X).add(V(0,.03,-.02)),s=i?-1:1,r=this.shoulder(s).add(V(s*.10,-.02,-.36)),dn=this.shoulder(s).add(V(s*.05,-.20,-.56)),a=u<7.7?r.lerp(g,smooth(5.4,6.5,u)):g.lerp(dn,smooth(7.7,8.4,u));L.reach(i,a,{roll:x.robe.on?-.9:1.05})});if(u>6.5&&!j.e){j.e=1;x.snd.covers(1.8)}}
           if(u>9.9)L.finish()}},
       end:()=>{if(x.resting==='bed')this.lying();x.lain()}})})}
 }
